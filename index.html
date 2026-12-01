@@ -326,6 +326,9 @@ nav button{position:relative}
 .rq .acts2 .btn{flex:1;padding:10px 12px}
 .rq .st{margin-top:8px;font-size:12.5px;font-weight:600}
 .rq.done .hd .nm,.rq.done .hd b{color:var(--muted)}
+.rq-sec{margin:18px 4px 8px}
+.rq-sec h3{margin:0;font-size:16px;font-weight:700;color:var(--muted)}
+.rq-sec .cnt{font-size:12px;font-weight:700;background:var(--gray-t);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px}
 .rq-ov .kv{font-size:14px}
 .rq-ov .kv:first-of-type{border-top:0}
 nav button.on{color:var(--blue);font-weight:600;background:var(--blue-t)}
@@ -1126,19 +1129,19 @@ function reqCard(r) {
   </div>`;
 }
 
+// Trên: Chờ duyệt (chờ bạn duyệt / bạn đã gửi). Dưới: danh sách đã xử lý (đã duyệt, từ chối, hết tháng), mới nhất lên đầu
 function renderReqs() {
   const el = $('#tab-reqs');
-  const groups = [
-    ['Chờ bạn duyệt', reqsToMe()],
-    ['Bạn đã gửi · chờ duyệt', S.requests.filter(r => reqLive(r) && r.by === S.user)],
-    ['Hết tháng · không được duyệt', S.requests.filter(r => r.status === 'pending' && !reqLive(r))],
-    ['Bị từ chối', S.requests.filter(r => r.status === 'rejected')],
-    ['Đã duyệt', S.requests.filter(r => r.status === 'approved')],
-  ].filter(g => g[1].length);
+  const wait = [['Chờ bạn duyệt', reqsToMe()], ['Bạn đã gửi', S.requests.filter(r => reqLive(r) && r.by === S.user)]].filter(g => g[1].length);
+  const done = S.requests.filter(r => !reqLive(r)).sort((a, b) => a.updatedAt < b.updatedAt ? 1 : -1);
+  const nWait = wait.reduce((n, g) => n + g[1].length, 0);
   el.innerHTML = `<div class="sec" style="margin-top:8px"><h2>Đề xuất chi</h2>${isPast(S.month) ? '<span class="lbl">Tháng đã qua · đã khoá</span>' : '<button class="btn sm" data-reqadd>+ Tạo đề xuất</button>'}</div>
-    ${groups.length ? `<div class="list">${groups.map(([name, list]) => `<div class="grp"><span>${name} <small>${list.length}</small></span><span>${vnd(reqSum(list))}</span></div>${list.map(reqCard).join('')}`).join('')}</div>`
-      : `<div class="card empty"><div style="font-size:40px">📝</div><div style="font-weight:600;color:var(--ink);font-size:17px;margin-top:6px">${esc(mLong(S.month))} chưa có đề xuất</div>
-        ${isPast(S.month) ? '' : '<div style="margin-top:6px">Tạo đề xuất để người kia duyệt. Duyệt xong sẽ tự thêm vào chi tiết của khoản chi.</div>'}</div>`}`;
+    ${!S.requests.length ? `<div class="card empty"><div style="font-size:40px">📝</div><div style="font-weight:600;color:var(--ink);font-size:17px;margin-top:6px">${esc(mLong(S.month))} chưa có đề xuất</div>
+        ${isPast(S.month) ? '' : '<div style="margin-top:6px">Tạo đề xuất để người kia duyệt. Duyệt xong sẽ tự thêm vào chi tiết của khoản chi.</div>'}</div>`
+    : `<div class="rq-sec"><h3>Chờ duyệt${nWait ? ` <small class="cnt">${nWait}</small>` : ''}</h3></div>
+      ${nWait ? `<div class="list">${wait.map(([name, list]) => `<div class="grp"><span>${name} <small>${list.length}</small></span><span>${vnd(reqSum(list))}</span></div>${list.map(reqCard).join('')}`).join('')}</div>`
+        : '<div class="card lbl" style="text-align:center">Không có đề xuất nào đang chờ duyệt</div>'}
+      ${done.length ? `<div class="rq-sec"><h3>Danh sách đã xử lý <small class="cnt">${done.length}</small></h3></div><div class="list">${done.map(reqCard).join('')}</div>` : ''}`}`;
 }
 
 // id: sửa đề xuất đang chờ duyệt · from: tạo mới, điền sẵn từ đề xuất bị từ chối
