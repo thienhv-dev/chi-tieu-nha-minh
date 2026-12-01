@@ -292,9 +292,16 @@ function deleteBoard_(month) {
 }
 
 /* ============ Đề xuất chi ============
- * status: pending (chờ duyệt) · approved (đã duyệt, không sửa/xoá được nữa) · rejected (từ chối, người tạo sửa lại được)
+ * status: pending (chờ duyệt, người tạo sửa / xoá được) · approved, rejected: khoá hẳn (bị từ chối thì tạo đề xuất mới)
  * Người tạo (by) không tự duyệt / từ chối đề xuất của mình.
+ * Hết tháng: đề xuất của tháng đó khoá hẳn, kể cả đơn còn chờ duyệt.
  */
+function reqOpen_(month) {
+  month = String(month);
+  if (/^c-/.test(month)) return; // danh sách riêng không theo tháng
+  const cur = Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM');
+  if (month < cur) throw new Error('Tháng đã qua, đề xuất đã khoá');
+}
 function cleanReq_(o) {
   return {
     id: String(o.id), month: String(o.month), name: String(o.name || '').trim(), amount: Number(o.amount) || 0,
@@ -313,7 +320,7 @@ function reqWrite_(s, row, r) {
   s.getRange(row, 1, 1, REQ_H.length).setNumberFormat('@').setValues([REQ_H.map(h => String(r[h] === undefined ? '' : r[h]))]);
 }
 
-// Tạo mới hoặc sửa (chỉ người tạo, chưa duyệt). Sửa đề xuất bị từ chối → gửi lại, về chờ duyệt
+// Tạo mới hoặc sửa (chỉ người tạo, khi còn chờ duyệt)
 function reqSave_(req, user) {
   req = req || {};
   const now = new Date().toISOString();
@@ -324,10 +331,12 @@ function reqSave_(req, user) {
   const s = sheet_('Requests', REQ_H), cur = req.id && rows_(s, REQ_H).find(r => String(r.id) === String(req.id));
   if (cur) {
     const r = cleanReq_(cur);
+    reqOpen_(r.month);
     if (r.by !== user) throw new Error('Chỉ người tạo được sửa đề xuất');
-    if (r.status === 'approved') throw new Error('Đề xuất đã duyệt, không sửa được');
-    reqWrite_(s, cur._row, Object.assign(r, f, { status: 'pending', reason: '', updatedAt: now, updatedBy: user }));
+    if (r.status !== 'pending') throw new Error(r.status === 'approved' ? 'Đề xuất đã duyệt, không sửa được' : 'Đề xuất bị từ chối, không sửa được — tạo đề xuất mới');
+    reqWrite_(s, cur._row, Object.assign(r, f, { updatedAt: now, updatedBy: user }));
   } else {
+    reqOpen_(req.month);
     const r = cleanReq_(Object.assign({}, f, { id: String(req.id || Utilities.getUuid().slice(0, 8)), month: String(req.month),
       status: 'pending', by: user, createdAt: now, updatedAt: now, updatedBy: user }));
     append_(s, [REQ_H.map(h => r[h])]);
@@ -335,12 +344,14 @@ function reqSave_(req, user) {
 }
 function reqDelete_(id, user) {
   const x = reqFind_(id);
+  reqOpen_(x.r.month);
   if (x.r.by !== user) throw new Error('Chỉ người tạo được xoá đề xuất');
-  if (x.r.status === 'approved') throw new Error('Đề xuất đã duyệt, không xoá được');
+  if (x.r.status !== 'pending') throw new Error('Đề xuất đã được xử lý, không xoá được');
   x.s.deleteRow(x.row);
 }
 function reqReject_(id, reason, user) {
   const x = reqFind_(id);
+  reqOpen_(x.r.month);
   if (x.r.by === user) throw new Error('Không tự từ chối đề xuất của mình');
   if (x.r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
   reqWrite_(x.s, x.row, Object.assign(x.r, { status: 'rejected', reason: String(reason || '').trim().slice(0, 200),
@@ -349,6 +360,7 @@ function reqReject_(id, reason, user) {
 // Duyệt: thêm 1 dòng chi tiết (chưa trả) vào khoản đích; khoản chưa có trong tháng → tạo theo loại chi
 function reqApprove_(id, user) {
   const x = reqFind_(id), r = x.r;
+  reqOpen_(r.month);
   if (r.by === user) throw new Error('Không tự duyệt đề xuất của mình');
   if (r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
   const items = rows_(sheet_('Items', ITEM_H), ITEM_H).filter(i => String(i.month) === r.month);
