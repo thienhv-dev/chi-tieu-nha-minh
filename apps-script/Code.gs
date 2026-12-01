@@ -59,6 +59,9 @@ function handle_(p) {
     }
     if (fails) cache.remove('pinFails');
     if (p.action === 'list') return out_(Object.assign({ ok: true }, cachedList_(p.month)));
+    // Chỉ mở tới tháng kế tiếp: đang tháng 12 thì sửa được tháng 1 năm sau, chưa được tạo trước tháng 2, 3…
+    const last = monthAdd_(curMonth_(), 1);
+    if (/^\d{4}-\d{2}$/.test(String(p.month)) && String(p.month) > last) return out_({ ok: false, error: 'Chỉ tạo được tới tháng ' + Number(last.slice(5)) + '/' + last.slice(0, 4) });
 
     const lock = LockService.getScriptLock();
     lock.waitLock(15000);
@@ -238,11 +241,22 @@ function bulk_(month, items, user) {
   }));
 }
 
+// Tháng hiện tại theo múi giờ của Sheet, dạng YYYY-MM
+function curMonth_() {
+  return Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM');
+}
+function monthAdd_(m, n) {
+  const t = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + n;
+  return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0');
+}
+
+// Sao chép sang tháng / danh sách trống: chỉ chép từ danh sách riêng (VD "Mặc định"), không chép từ tháng trước
 function copy_(from, month, user) {
+  if (!/^c-/.test(String(from))) throw new Error('Chỉ sao chép được từ danh sách riêng');
   const src = rows_(sheet_('Items', ITEM_H), ITEM_H)
     .filter(r => String(r.month) === from)
     .sort((a, b) => a.order - b.order);
-  if (!src.length) throw new Error('Tháng ' + from + ' không có dữ liệu');
+  if (!src.length) throw new Error('Danh sách này chưa có khoản nào');
   bulk_(month, src, user);
   // Chép luôn thu nhập nếu tháng mới chưa nhập
   const inc = rows_(sheet_('Income', INC_H), INC_H);
@@ -301,8 +315,7 @@ function deleteBoard_(month) {
 function reqOpen_(month) {
   month = String(month);
   if (/^c-/.test(month)) return; // danh sách riêng không theo tháng
-  const cur = Utilities.formatDate(new Date(), SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'yyyy-MM');
-  if (month < cur) throw new Error('Tháng đã qua, đề xuất đã khoá');
+  if (month < curMonth_()) throw new Error('Tháng đã qua, đề xuất đã khoá');
 }
 function cleanReq_(o) {
   return {

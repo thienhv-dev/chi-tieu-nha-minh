@@ -71,6 +71,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .seg button.on{background:var(--card);color:var(--blue);font-weight:600;box-shadow:0 1px 4px rgba(229,87,138,.15);display:inline-flex;align-items:center;gap:5px}
 .seg button.on svg{width:12px;height:12px;color:var(--muted)}
 .seg .arrow{padding:7px 10px;color:var(--ink)}
+.seg .arrow:disabled{opacity:.25}
 .rn{margin-left:6px;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:var(--muted);vertical-align:-5px}
 .rn svg{width:14px;height:14px}
 .boards{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
@@ -544,6 +545,8 @@ function localApi(p) {
   if (!db || db.v !== DEMO_V) db = seedDemo(); // dữ liệu demo bản cũ → tạo lại
   db.monthNames ||= {};
   const ts = () => new Date().toISOString();
+  const last = addMonth(ym(new Date()), 1);
+  if (p.action !== 'list' && /^\d{4}-\d{2}$/.test(p.month) && p.month > last) throw new Error('Chỉ tạo được tới tháng ' + Number(last.slice(5)) + '/' + last.slice(0, 4));
   const bulk = items => {
     if (db.items.some(r => r.month === p.month)) throw new Error('Tháng này đã có dữ liệu');
     items.forEach((it, i) => db.items.push({ id: Math.random().toString(36).slice(2, 10), month: p.month, order: i + 1, name: it.name, amount: Number(it.amount) || 0, status: 'none', note: it.note || '', due: it.due || '', details: (it.details || []).map(d => ({ ...d, paid: false })), updatedAt: ts(), updatedBy: p.user }));
@@ -564,8 +567,9 @@ function localApi(p) {
   } else if (p.action === 'bulkCreate') {
     bulk(p.items);
   } else if (p.action === 'copyMonth') {
+    if (!isBoard(p.from)) throw new Error('Chỉ sao chép được từ danh sách riêng');
     const src = db.items.filter(r => r.month === p.from).sort((a, b) => a.order - b.order);
-    if (!src.length) throw new Error('Tháng ' + p.from + ' không có dữ liệu');
+    if (!src.length) throw new Error('Danh sách này chưa có khoản nào');
     bulk(src);
     if (!db.income.some(r => r.month === p.month)) setInc(db.income.filter(r => r.month === p.from));
   } else if (p.action === 'setIncome') {
@@ -835,6 +839,7 @@ function renderHeader() {
   const boards = Object.keys(S.monthNames).filter(isBoard).sort((a, b) => S.monthNames[a].localeCompare(S.monthNames[b], 'vi'));
   $('#boards').innerHTML = boards.map(m => `<button data-m="${m}" class="${m === S.month ? 'on' : ''}">${esc(S.monthNames[m])}</button>`).join('')
     + '<button class="add" data-newboard>+ Danh sách</button>';
+  $('#nextM').disabled = !isBoard(S.month) && S.month >= addMonth(cur, 1); // chỉ mở tới tháng kế tiếp
   const lb = $('#lockbar'), past = isPast(S.month);
   lb.hidden = !past;
   if (past) lb.innerHTML = locked()
@@ -1336,18 +1341,17 @@ function renderCash() {
 }
 
 
+// Tháng / danh sách trống: sao chép từ danh sách riêng (không chép từ tháng trước), tạo từ mẫu hoặc thêm tay
 function emptyState() {
-  const prev = [...S.months].filter(m => m < S.month).pop();
   const boards = Object.keys(S.monthNames).filter(m => isBoard(m) && m !== S.month);
   return `<div class="card empty" style="margin-top:8px">
     <div style="font-size:40px">${isBoard(S.month) ? '📋' : '🗓️'}</div>
     <div style="font-weight:600;color:var(--ink);font-size:17px;margin-top:6px">${S.loading ? 'Đang tải…' : mLong(S.month) + ' chưa có khoản nào'}</div>
     ${S.loading ? '' : `<div class="btns">
       ${boards.map(m => `<button class="btn" data-copy="${m}">Sao chép từ ${esc(S.monthNames[m])}</button>`).join('')}
-      ${prev ? `<button class="btn ${boards.length ? 'ghost' : ''}" data-copy="${prev}">Sao chép từ ${esc(mLabel(prev))}</button>` : ''}
-      <button class="btn ${prev || boards.length ? 'ghost' : ''}" data-template>Tạo từ mẫu (${typesList().length} loại)</button>
+      <button class="btn ${boards.length ? 'ghost' : ''}" data-template>Tạo từ mẫu (${typesList().length} loại)</button>
       <button class="btn ghost" data-add>Thêm thủ công</button>
-    </div>`}
+    </div>${boards.length ? '' : '<div class="lbl" style="margin-top:12px">Tạo danh sách riêng (VD "Mặc định") để sao chép sang tháng mới</div>'}`}
   </div>`;
 }
 

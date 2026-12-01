@@ -90,7 +90,8 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 - **Dòng tiền**: tiền vào (theo *ngày nhận* của khoản thu) và tiền ra (theo hạn nộp) xếp theo ngày, số dư sau mỗi mốc;
   phần tiền **để không ≥ 14 ngày** tính từ ngày nhận tới ngày phải trả (có thể đầu tư tạm); báo rõ ngày nào thiếu tiền.
   Thêm khoản thu "Số dư đầu tháng" (để trống ngày) để tính cả tiền đang có trong tài khoản.
-- Tháng mới trống: **Sao chép từ tháng trước** (giữ hạn nộp + thu nhập, trạng thái reset) hoặc **Tạo từ mẫu** (theo danh sách loại).
+- Chỉ mở được **tới tháng kế tiếp** (đang tháng 12 thì có Tháng 1 năm sau, chưa tạo trước tháng 2, 3…).
+- Tháng mới trống: **Sao chép từ danh sách riêng** (VD Mặc định; giữ hạn nộp + thu nhập, trạng thái reset), **Tạo từ mẫu** hoặc thêm tay. Không sao chép từ tháng trước.
 - **Nhanh dù Apps Script chậm**: dữ liệu lưu sẵn trên máy (mở app là thấy ngay), mọi thao tác hiện ngay và được lưu ở nền
   theo thứ tự (chấm *Đang lưu… / ✓ Đã lưu / ⚠ Chưa lưu được / Ngoại tuyến* cạnh tên tháng; thay đổi chờ lưu được giữ cả khi tắt app).
 - App tự làm mới mỗi 20 giây và khi mở lại tab. Backend đệm kết quả 10 phút: **sửa tay trong Sheet** thì app thấy sau tối đa 10 phút
