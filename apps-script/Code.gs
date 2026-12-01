@@ -3,8 +3,8 @@
  * Tab "Items"  : các khoản chi theo tháng (cột details = JSON các dòng chi tiết [{name, amount, paid, note, due}])
  * Tab "Income" : các khoản thu theo tháng (tên, số tiền, ngày nhận — trống = tiền có sẵn)
  * Tab "Types"  : loại khoản chi (tên, số tiền, hạn mặc định) — dropdown khi thêm khoản + "Tạo từ mẫu"
- * Tab "Months" : tên riêng đặt cho từng tháng (VD "Tháng cưới"), và tên các danh sách riêng
- *                (khoá "c-xxxx", không theo tháng — VD "Mặc định"); khoản chi/thu của danh sách lưu như một tháng
+ * Tab "Months" : tên các danh sách riêng (khoá "c-xxxx", không theo tháng — VD "Mặc định"); khoản chi/thu
+ *                của danh sách lưu như một tháng. Tháng thật (YYYY-MM) không đặt tên riêng.
  * Tab "Requests": đề xuất chi — một người tạo, người kia duyệt. Duyệt xong thêm 1 dòng chi tiết vào khoản đích
  *                (target "i:<id khoản>" hoặc "t:<tên loại chi>" → tự tạo khoản trong tháng nếu chưa có)
  *
@@ -183,7 +183,8 @@ function list_(month) {
   const items = rows_(sheet_('Items', ITEM_H), ITEM_H);
   const inc = rows_(sheet_('Income', INC_H), INC_H);
   const monthNames = {};
-  rows_(sheet_('Months', MONTH_H), MONTH_H).forEach(r => { if (String(r.name)) monthNames[String(r.month)] = String(r.name); });
+  // Chỉ danh sách riêng có tên; tên cũ từng đặt cho tháng thật thì bỏ qua
+  rows_(sheet_('Months', MONTH_H), MONTH_H).forEach(r => { if (String(r.name) && /^c-/.test(String(r.month))) monthNames[String(r.month)] = String(r.name); });
   const months = Array.from(new Set(items.map(r => String(r.month)).concat(inc.map(r => String(r.month)), Object.keys(monthNames)))).sort();
   const incOf = m => inc.filter(r => String(r.month) === m).map(r => ({ name: String(r.name), amount: Number(r.amount) || 0, day: Number(r.day) || '' }));
   const prev = Array.from(new Set(inc.map(r => String(r.month)))).filter(m => m < month).sort().pop();
@@ -270,8 +271,9 @@ function setTypes_(list, user) {
     .filter(x => x.name).map((x, i) => [i + 1, x.name, x.amount, x.due, now, user]));
 }
 
-// Đặt tên riêng cho một tháng; tên rỗng = bỏ tên riêng (về "Tháng N")
+// Đặt tên cho danh sách riêng (tạo mới / đổi tên). Tháng thật không đặt tên được
 function setMonthName_(month, name, user) {
+  if (!/^c-/.test(String(month))) throw new Error('Chỉ đặt tên được cho danh sách riêng');
   const s = sheet_('Months', MONTH_H);
   const cur = rows_(s, MONTH_H).find(r => String(r.month) === month);
   name = String(name || '').trim().slice(0, 30);

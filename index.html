@@ -59,7 +59,12 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .sync.err{background:var(--pink-t);color:var(--pink)}
 .me{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:999px;padding:4px 12px 4px 4px;box-shadow:var(--shadow);font-weight:600;font-size:14px}
 .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;flex:none}
-.seg{display:flex;align-items:center;gap:4px;margin-top:12px;background:var(--gray-t);border-radius:999px;padding:4px}
+.years{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}
+.years::-webkit-scrollbar{display:none}
+.years button{flex:none;padding:5px 14px;border-radius:999px;font-size:13.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.years button.on{background:var(--blue);color:var(--on-accent)}
+.years button.cur{box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
+.seg{display:flex;align-items:center;gap:4px;margin-top:8px;background:var(--gray-t);border-radius:999px;padding:4px}
 .seg .months{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;scroll-snap-type:x mandatory}
 .seg .months::-webkit-scrollbar{display:none}
 .seg button{border-radius:999px;padding:7px 14px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap;scroll-snap-align:center}
@@ -378,6 +383,7 @@ button{touch-action:manipulation}
       </div>
       <button class="me" id="meBtn"><span class="av" id="meAv">?</span><span id="meName">Chọn</span></button>
     </div>
+    <div class="years" id="years"></div>
     <div class="seg">
       <button class="arrow" id="prevM" aria-label="Tháng trước">‹</button>
       <div class="months" id="months"></div>
@@ -447,7 +453,7 @@ const now = new Date();
 const S = {
   user: LS.get('ct_user', ''),
   pin: LS.get('ct_pin', ''),
-  month: ym(now),
+  month: ym(now), year: String(now.getFullYear()),
   tab: ['overview', 'items', 'cash', 'reqs', 'types'].includes(LS.get('ct_tab', '')) ? LS.get('ct_tab', '') : 'overview',
   items: [], months: [], monthNames: {}, income: [], lastIncome: [], types: [], requests: [],
   loading: false, busy: false,
@@ -465,9 +471,11 @@ let unlocked = '';
 const isPast = m => !isBoard(m) && m < ym(new Date());
 const locked = () => isPast(S.month) && unlocked !== S.month;
 function mDefault(m) { if (isBoard(m)) return S.monthNames[m] || 'Danh sách'; const [y, mo] = m.split('-'); return 'Tháng ' + Number(mo) + (Number(y) === new Date().getFullYear() ? '' : '/' + y); }
-function mLabel(m) { return S.monthNames[m] || mDefault(m); }
+// Tháng thật không đặt tên riêng; chỉ danh sách riêng có tên
+function mLabel(m) { return mDefault(m); }
+const mShort = m => 'Tháng ' + Number(m.split('-')[1]);
 // Tiêu đề tháng: tên riêng nếu có, không thì "Tháng 10/2026"
-function mTitle(m) { return S.monthNames[m] || mLong(m); }
+function mTitle(m) { return mLong(m); }
 function mLong(m) { if (isBoard(m)) return S.monthNames[m] || 'Danh sách'; const [y, mo] = m.split('-'); return 'Tháng ' + Number(mo) + '/' + y; }
 const vnd = n => (Number(n) || 0).toLocaleString('vi-VN') + ' đ';
 function compact(n) {
@@ -568,6 +576,7 @@ function localApi(p) {
     db.income = db.income.filter(r => r.month !== p.month);
     delete db.monthNames[p.month];
   } else if (p.action === 'setMonthName') {
+    if (!/^c-/.test(p.month)) throw new Error('Chỉ đặt tên được cho danh sách riêng');
     const n = String(p.name || '').trim().slice(0, 30);
     if (n) db.monthNames[p.month] = n; else delete db.monthNames[p.month];
   } else if (p.action === 'setTypes') {
@@ -650,7 +659,8 @@ function seedDemo() {
 function setData(j, month = S.month) {
   j.items.forEach(i => { if (!STATUS[i.status]) i.status = 'none'; if (!Array.isArray(i.details)) i.details = []; });
   const months = (j.months || []).filter(m => /^\d{4}-\d{2}$/.test(m));
-  Object.assign(S, { months, monthNames: j.monthNames || {}, types: j.types || [] });
+  const names = Object.fromEntries(Object.entries(j.monthNames || {}).filter(([k]) => isBoard(k)));
+  Object.assign(S, { months, monthNames: names, types: j.types || [] });
   if (month === S.month) Object.assign(S, { items: j.items, income: j.income || [], lastIncome: j.lastIncome || [], requests: j.requests || [] });
   if (!DEMO) {
     CACHE.m[month] = { items: j.items, income: j.income || [], lastIncome: j.lastIncome || [], requests: j.requests || [] };
@@ -674,8 +684,16 @@ function cacheApply(month) {
   else Object.assign(S, { items: [], income: [], lastIncome: [], requests: [] });
   return !!c;
 }
+// Chạm một năm: năm nay → tháng hiện tại; năm khác → tháng gần nhất có dữ liệu (không có thì tháng đầu trong danh sách)
+function pickMonthOfYear(y) {
+  const cur = ym(new Date());
+  if (cur.startsWith(y)) return cur;
+  const ms = [...new Set([...S.months, cur, addMonth(cur, 1)])].filter(m => m.startsWith(y)).sort();
+  return ms.filter(m => S.months.includes(m)).pop() || ms[0] || y + '-01';
+}
 function switchMonth(m) {
   S.month = m; unlocked = '';
+  if (!isBoard(m)) S.year = m.slice(0, 4);
   cacheApply(m);
   load();
 }
@@ -801,16 +819,18 @@ function bigNum(n) { const [v, u] = compact(n); return `${v}<small>${u}</small>`
 function renderHeader() {
   $('#meAv').outerHTML = avatar(S.user).replace('class="av"', 'class="av" id="meAv"');
   $('#meName').textContent = S.user || 'Chọn';
-  $('#sub').textContent = S.loading ? 'Đang tải…' : isBoard(S.month) ? mLong(S.month) + ' · danh sách riêng'
-    : S.monthNames[S.month] ? S.monthNames[S.month] + ' · ' + mLong(S.month) : mLong(S.month);
+  $('#sub').textContent = S.loading ? 'Đang tải…' : isBoard(S.month) ? mLong(S.month) + ' · danh sách riêng' : mLong(S.month);
+  $('.rn').hidden = !isBoard(S.month); // chỉ danh sách riêng được đổi tên
   $('#demoNote').hidden = !DEMO;
   setSync();
 
   const cur = ym(new Date());
   const set = new Set([...S.months, cur, addMonth(cur, 1), ...(isBoard(S.month) ? [] : [S.month])]);
-  const list = [...set].sort();
-  // Chạm tháng = chỉ chuyển tháng (đổi tên dùng nút ✏️ cạnh tên tháng)
-  $('#months').innerHTML = list.map(m => `<button data-m="${m}" class="${m === S.month ? 'on' : ''}">${esc(mLabel(m))}</button>`).join('');
+  // Chọn năm → hàng tháng chỉ hiện các tháng của năm đó, nhãn gọn "Tháng N"
+  const years = [...new Set([...set].map(m => m.slice(0, 4)))].sort(), year = isBoard(S.month) ? S.year : S.month.slice(0, 4);
+  $('#years').innerHTML = years.map(y => `<button data-y="${y}" class="${y !== year ? '' : isBoard(S.month) ? 'cur' : 'on'}">${y}</button>`).join('');
+  const list = [...set].filter(m => m.startsWith(year)).sort();
+  $('#months').innerHTML = list.map(m => `<button data-m="${m}" class="${m === S.month ? 'on' : ''}">${mShort(m)}</button>`).join('');
   const on = $('#months .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   const boards = Object.keys(S.monthNames).filter(isBoard).sort((a, b) => S.monthNames[a].localeCompare(S.monthNames[b], 'vi'));
   $('#boards').innerHTML = boards.map(m => `<button data-m="${m}" class="${m === S.month ? 'on' : ''}">${esc(S.monthNames[m])}</button>`).join('')
@@ -944,14 +964,11 @@ function itemSummary() {
 }
 
 function openMonthName() {
-  const cur = S.monthNames[S.month] || '', board = isBoard(S.month);
-  openSheet(board ? `<h3>Danh sách riêng</h3>
+  const cur = S.monthNames[S.month] || '';
+  if (!isBoard(S.month)) return;
+  openSheet(`<h3>Danh sách riêng</h3>
     <div class="field"><label>Tên danh sách</label><input id="mnIn" maxlength="30" value="${esc(cur)}" placeholder="VD: Mặc định, Đám cưới"></div>
-    <div class="acts"><button class="btn danger" id="mnDel">Xoá danh sách</button><button class="btn" id="mnSave">Lưu</button></div>`
-    : `<h3>Đặt tên ${mLong(S.month).toLowerCase()}</h3>
-    <div class="field"><label>Tên tháng</label><input id="mnIn" maxlength="30" value="${esc(cur)}" placeholder="VD: Tháng cưới, Tết 2027"></div>
-    <div class="lbl" style="margin:-6px 0 14px">Bỏ trống để dùng tên mặc định "${mDefault(S.month)}".</div>
-    <div class="acts"><button class="btn ghost" id="mnCancel">Huỷ</button><button class="btn" id="mnSave">Lưu</button></div>`);
+    <div class="acts"><button class="btn danger" id="mnDel">Xoá danh sách</button><button class="btn" id="mnSave">Lưu</button></div>`);
   $('#mnDel') && ($('#mnDel').onclick = () => {
     if (!confirm(`Xoá danh sách "${cur}" cùng toàn bộ khoản chi, thu nhập trong đó?`)) return;
     closeSheet();
@@ -960,15 +977,14 @@ function openMonthName() {
     switchMonth(ym(new Date()));
   });
   setTimeout(() => $('#mnIn')?.focus(), 250);
-  $('#mnCancel') && ($('#mnCancel').onclick = closeSheet);
   $('#mnSave').onclick = () => {
     const name = $('#mnIn').value.trim();
-    if (board && !name) return toast('Nhập tên danh sách', true);
+    if (!name) return toast('Nhập tên danh sách', true);
     closeSheet();
     if (name === cur) return;
-    if (name) S.monthNames[S.month] = name; else delete S.monthNames[S.month];
+    S.monthNames[S.month] = name;
     render();
-    enqueue('setMonthName', { name }, name ? 'Đã đổi tên tháng' : 'Đã bỏ tên riêng');
+    enqueue('setMonthName', { name }, 'Đã đổi tên danh sách');
   };
 }
 
@@ -1587,6 +1603,7 @@ document.addEventListener('click', e => {
   if (d.tab) { S.tab = d.tab; LS.set('ct_tab', d.tab); render(); scrollTo({ top: 0 }); }
   else if (d.goto) { if (sheetOpen) closeSheet(); S.tab = d.goto; LS.set('ct_tab', d.goto); render(); scrollTo({ top: 0 }); }
   else if (d.m) switchMonth(d.m);
+  else if (d.y) switchMonth(pickMonthOfYear(d.y));
   else if ('sync' in d) { if (qError) openSyncIssue(); }
   else if (d.edit) openEdit(d.edit);
   else if (d.cycle) {
