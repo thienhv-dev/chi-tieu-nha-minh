@@ -71,7 +71,7 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 - Lần đầu chọn **Chồng/Vợ** và nhập PIN (lưu trên máy).
 - **Nhập tiền nhanh**: gõ `2tr5`, `500k`, `1.2tr` (tự đổi thành số khi rời ô).
 - Chạm nút trạng thái để đổi nhanh → có **Hoàn tác** trong 5 giây nếu lỡ tay.
-- **Đổi tên tháng**: bấm ✏️ cạnh tên tháng (dưới tiêu đề app); bỏ trống để về "Tháng N". Chạm vào tháng chỉ để chuyển tháng.
+- **Chọn tháng**: hàng năm (2026 · 2027) → hàng tháng của năm đó ("Tháng N"). Tháng không đặt tên riêng; chỉ *danh sách riêng* đổi tên được (✏️ cạnh tên).
 - **Danh sách riêng** (thanh dưới thanh tháng, nút *+ Danh sách*): danh sách không theo tháng, VD "Mặc định" làm ngân sách chuẩn
   → tháng mới trống có nút *Sao chép từ Mặc định*. Đổi tên / xoá danh sách bằng nút ✏️.
 - **Tháng đã qua bị khoá** (chỉ xem): bấm *Mở khoá để sửa* khi cần sửa.
