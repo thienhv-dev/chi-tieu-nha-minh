@@ -82,6 +82,10 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
   mỗi dòng chi tiết có hạn nộp, ghi chú và đánh dấu đã trả riêng (trong màn sửa khoản, bấm ○ rồi Lưu). Có dòng đã trả → khoản thành **Đang trả**, hiện số còn lại.
 - **Khoản chi**: bảng tóm tắt dự kiến chi / đã trả / thu nhập / dư-âm; chạm nút trạng thái để đổi nhanh *Chưa trả → Đã trả → Hoãn*; chạm tên để sửa số tiền, **hạn nộp**, ghi chú, xoá.
 - **Thu nhập**: nhập nhiều khoản thu (tên + tiền); tháng mới tự gợi ý từ tháng trước.
+- **Đề xuất chi** (tab *Đề xuất*): một người tạo đề xuất (tên, số tiền, *chi vào khoản*, hạn nộp, ghi chú), **người kia duyệt**
+  → app tự thêm 1 dòng chi tiết (chưa trả) vào khoản đó; chọn một *Loại chi* chưa có trong tháng thì duyệt sẽ tạo khoản mới.
+  Từ chối được kèm lý do (không bắt buộc). Chờ duyệt / bị từ chối: người tạo sửa, xoá được (sửa đơn bị từ chối = gửi duyệt lại).
+  Đã duyệt: khoá, muốn đổi thì sửa trong Khoản chi. Đề xuất chờ duyệt chưa tính vào tổng chi; số đơn chờ bạn duyệt hiện ở thanh dưới.
 - **Dòng tiền**: tiền vào (theo *ngày nhận* của khoản thu) và tiền ra (theo hạn nộp) xếp theo ngày, số dư sau mỗi mốc;
   phần tiền **để không ≥ 14 ngày** tính từ ngày nhận tới ngày phải trả (có thể đầu tư tạm); báo rõ ngày nào thiếu tiền.
   Thêm khoản thu "Số dư đầu tháng" (để trống ngày) để tính cả tiền đang có trong tài khoản.
