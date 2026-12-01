@@ -5,6 +5,8 @@
  * Tab "Types"  : loại khoản chi (tên, số tiền, hạn mặc định) — dropdown khi thêm khoản + "Tạo từ mẫu"
  * Tab "Months" : tên riêng đặt cho từng tháng (VD "Tháng cưới"), và tên các danh sách riêng
  *                (khoá "c-xxxx", không theo tháng — VD "Mặc định"); khoản chi/thu của danh sách lưu như một tháng
+ * Tab "Requests": đề xuất chi — một người tạo, người kia duyệt. Duyệt xong thêm 1 dòng chi tiết vào khoản đích
+ *                (target "i:<id khoản>" hoặc "t:<tên loại chi>" → tự tạo khoản trong tháng nếu chưa có)
  *
  * Triển khai: Extensions → Apps Script → dán file này → Deploy → New deployment → Web app
  *   Execute as: Me · Who has access: Anyone
@@ -17,6 +19,7 @@ const ITEM_H = ['id', 'month', 'order', 'name', 'amount', 'status', 'note', 'upd
 const INC_H = ['month', 'name', 'amount', 'updatedAt', 'updatedBy', 'day'];
 const TYPE_H = ['order', 'name', 'amount', 'due', 'updatedAt', 'updatedBy'];
 const MONTH_H = ['month', 'name', 'updatedAt', 'updatedBy'];
+const REQ_H = ['id', 'month', 'name', 'amount', 'due', 'note', 'target', 'targetName', 'status', 'by', 'reason', 'createdAt', 'updatedAt', 'updatedBy', 'itemId'];
 const MAX_FAILS = 10, LOCK_SEC = 900;
 
 // doGet/doPost chỉ chạy khi có request tới URL /exec. Bấm ▶ Run trong editor thì e = undefined.
@@ -36,9 +39,10 @@ function setup() {
   sheet_('Income', INC_H);
   sheet_('Types', TYPE_H);
   sheet_('Months', MONTH_H);
+  sheet_('Requests', REQ_H);
   bump_();
   const pin = PropertiesService.getScriptProperties().getProperty('PIN');
-  Logger.log(pin ? '✅ Đã tạo tab Items/Income/Types/Months. PIN đã đặt (' + pin.length + ' ký tự).'
+  Logger.log(pin ? '✅ Đã tạo tab Items/Income/Types/Months/Requests. PIN đã đặt (' + pin.length + ' ký tự).'
                  : '⚠️ Đã tạo tab, nhưng CHƯA đặt PIN: Project Settings → Script properties → thêm PIN.');
 }
 
@@ -69,6 +73,10 @@ function handle_(p) {
         case 'setTypes': setTypes_(p.types || [], user); break;
         case 'setMonthName': setMonthName_(p.month, p.name, user); break;
         case 'deleteBoard': deleteBoard_(p.month); break;
+        case 'reqSave': reqSave_(p.req, user); break;
+        case 'reqDelete': reqDelete_(p.id, user); break;
+        case 'reqReject': reqReject_(p.id, p.reason, user); break;
+        case 'reqApprove': reqApprove_(p.id, user); break;
         default: return out_({ ok: false, error: 'Unknown action' });
       }
       bump_(); // dữ liệu vừa đổi → bỏ bộ nhớ đệm cũ
@@ -188,6 +196,8 @@ function list_(month) {
     income: incOf(month),
     lastIncome: prev ? incOf(prev) : [],
     items: items.filter(r => String(r.month) === month).map(clean_).sort((a, b) => a.order - b.order),
+    requests: rows_(sheet_('Requests', REQ_H), REQ_H).filter(r => String(r.month) === month).map(cleanReq_)
+      .sort((a, b) => a.createdAt < b.createdAt ? -1 : 1),
   };
 }
 
@@ -279,4 +289,81 @@ function deleteBoard_(month) {
     rows_(s, h).filter(r => String(r.month) === month).map(r => r._row)
       .sort((a, b) => b - a).forEach(r => s.deleteRow(r));
   });
+}
+
+/* ============ Đề xuất chi ============
+ * status: pending (chờ duyệt) · approved (đã duyệt, không sửa/xoá được nữa) · rejected (từ chối, người tạo sửa lại được)
+ * Người tạo (by) không tự duyệt / từ chối đề xuất của mình.
+ */
+function cleanReq_(o) {
+  return {
+    id: String(o.id), month: String(o.month), name: String(o.name || '').trim(), amount: Number(o.amount) || 0,
+    due: Number(o.due) || '', note: String(o.note || '').trim(), target: String(o.target || ''), targetName: String(o.targetName || ''),
+    status: ['pending', 'approved', 'rejected'].indexOf(String(o.status)) >= 0 ? String(o.status) : 'pending',
+    by: String(o.by || ''), reason: String(o.reason || ''), createdAt: String(o.createdAt || ''),
+    updatedAt: String(o.updatedAt || ''), updatedBy: String(o.updatedBy || ''), itemId: String(o.itemId || ''),
+  };
+}
+function reqFind_(id) {
+  const s = sheet_('Requests', REQ_H), cur = rows_(s, REQ_H).find(r => String(r.id) === String(id));
+  if (!cur) throw new Error('Không tìm thấy đề xuất');
+  return { s: s, row: cur._row, r: cleanReq_(cur) };
+}
+function reqWrite_(s, row, r) {
+  s.getRange(row, 1, 1, REQ_H.length).setNumberFormat('@').setValues([REQ_H.map(h => String(r[h] === undefined ? '' : r[h]))]);
+}
+
+// Tạo mới hoặc sửa (chỉ người tạo, chưa duyệt). Sửa đề xuất bị từ chối → gửi lại, về chờ duyệt
+function reqSave_(req, user) {
+  req = req || {};
+  const now = new Date().toISOString();
+  const f = { name: String(req.name || '').trim(), amount: Number(req.amount) || 0, due: Number(req.due) || '', note: String(req.note || '').trim(),
+    target: String(req.target || ''), targetName: String(req.targetName || '').trim() };
+  if (!f.name) throw new Error('Nhập tên đề xuất');
+  if (!/^[it]:/.test(f.target) || !f.targetName) throw new Error('Chọn khoản chi');
+  const s = sheet_('Requests', REQ_H), cur = req.id && rows_(s, REQ_H).find(r => String(r.id) === String(req.id));
+  if (cur) {
+    const r = cleanReq_(cur);
+    if (r.by !== user) throw new Error('Chỉ người tạo được sửa đề xuất');
+    if (r.status === 'approved') throw new Error('Đề xuất đã duyệt, không sửa được');
+    reqWrite_(s, cur._row, Object.assign(r, f, { status: 'pending', reason: '', updatedAt: now, updatedBy: user }));
+  } else {
+    const r = cleanReq_(Object.assign({}, f, { id: String(req.id || Utilities.getUuid().slice(0, 8)), month: String(req.month),
+      status: 'pending', by: user, createdAt: now, updatedAt: now, updatedBy: user }));
+    append_(s, [REQ_H.map(h => r[h])]);
+  }
+}
+function reqDelete_(id, user) {
+  const x = reqFind_(id);
+  if (x.r.by !== user) throw new Error('Chỉ người tạo được xoá đề xuất');
+  if (x.r.status === 'approved') throw new Error('Đề xuất đã duyệt, không xoá được');
+  x.s.deleteRow(x.row);
+}
+function reqReject_(id, reason, user) {
+  const x = reqFind_(id);
+  if (x.r.by === user) throw new Error('Không tự từ chối đề xuất của mình');
+  if (x.r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
+  reqWrite_(x.s, x.row, Object.assign(x.r, { status: 'rejected', reason: String(reason || '').trim().slice(0, 200),
+    updatedAt: new Date().toISOString(), updatedBy: user }));
+}
+// Duyệt: thêm 1 dòng chi tiết (chưa trả) vào khoản đích; khoản chưa có trong tháng → tạo theo loại chi
+function reqApprove_(id, user) {
+  const x = reqFind_(id), r = x.r;
+  if (r.by === user) throw new Error('Không tự duyệt đề xuất của mình');
+  if (r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
+  const items = rows_(sheet_('Items', ITEM_H), ITEM_H).filter(i => String(i.month) === r.month);
+  const tid = r.target.slice(0, 2) === 'i:' ? r.target.slice(2) : '';
+  const it = (tid && items.find(i => String(i.id) === tid)) || items.find(i => String(i.name) === r.targetName);
+  const d = { name: r.name, amount: r.amount, paid: false, note: r.note, due: r.due };
+  let itemId;
+  if (it) {
+    const c = clean_(it);
+    itemId = c.id;
+    save_({ id: c.id, details: c.details.concat([d]) }, user);
+  } else {
+    const t = rows_(sheet_('Types', TYPE_H), TYPE_H).find(y => String(y.name) === r.targetName) || {};
+    itemId = Utilities.getUuid().slice(0, 8);
+    save_({ id: itemId, month: r.month, name: r.targetName, amount: Number(t.amount) || 0, due: Number(t.due) || '', details: [d] }, user);
+  }
+  reqWrite_(x.s, x.row, Object.assign(r, { status: 'approved', itemId: itemId, updatedAt: new Date().toISOString(), updatedBy: user }));
 }
