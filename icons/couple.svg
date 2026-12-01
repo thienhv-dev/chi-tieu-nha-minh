@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f48fb1"/>
+      <stop offset="1" stop-color="#c2416f"/>
+    </linearGradient>
+    <!-- khe hở giữa vợ và chồng: khoét hình vợ (nới 12px) khỏi hình chồng -->
+    <mask id="gap">
+      <rect width="512" height="512" fill="#fff"/>
+      <g fill="#000" stroke="#000" stroke-width="24">
+        <path d="M100 400c0-58 41-94 92-94s92 36 92 94z"/>
+        <circle cx="192" cy="258" r="48"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 272) scale(.94) translate(-256 -272)">
+    <path d="M256 150c-8-18-40-26-50-6-9 18 9 36 50 62 41-26 59-44 50-62-10-20-42-12-50 6z" fill="#fff"/>
+    <g fill="#d4e9fc" mask="url(#gap)">
+      <circle cx="320" cy="252" r="50"/>
+      <path d="M228 400c0-60 41-98 92-98s92 38 92 98z"/>
+    </g>
+    <g fill="#fff">
+      <path d="M100 400c0-58 41-94 92-94s92 36 92 94z"/>
+      <circle cx="192" cy="258" r="48"/>
+      <circle cx="160" cy="212" r="22"/>
+    </g>
+  </g>
+</svg>
