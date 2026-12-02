@@ -723,6 +723,16 @@ function switchMonth(m) {
   load();
 }
 
+// Tải sẵn tháng trước / tháng sau vào bộ nhớ máy để chuyển tháng là có ngay (mỗi tháng tối đa 5 phút một lần)
+const prefetched = {};
+function prefetchAround(month) {
+  if (DEMO || isBoard(month)) return;
+  const last = addMonth(ym(new Date()), 1);
+  [addMonth(month, -1), addMonth(month, 1)].filter(m => m <= last && Date.now() - (prefetched[m] || 0) > 300000).forEach(m => {
+    prefetched[m] = Date.now();
+    call('list', {}, m).then(j => { if (!Q.some(op => op.month === m)) setData(j, m); }).catch(() => { prefetched[m] = 0; });
+  });
+}
 async function load(silent) {
   if (!S.user || (!DEMO && !S.pin)) return;
   const month = S.month, have = !!CACHE.m[month] || DEMO;
@@ -731,6 +741,8 @@ async function load(silent) {
     const j = await call('list', {}, month);
     // Có thay đổi của tháng này đang chờ lưu → giữ bản trên máy, không để dữ liệu server ghi đè
     if (!Q.some(op => op.month === month)) setData(j, month);
+    prefetched[month] = Date.now(); // vừa tải xong thì khỏi tải sẵn lại
+    prefetchAround(month);
   } catch (e) {
     if (/Sai mã PIN/.test(e.message)) { S.pin = ''; LS.set('ct_pin', ''); openWho(); }
     if (!silent && !have) toast(e.message || 'Không tải được dữ liệu', true);
@@ -1214,7 +1226,15 @@ function openApprove(id) {
     </div>
     ${base && after > base ? `<div class="rq" style="padding:0;border:0;margin:-4px 0 14px"><div class="why">Duyệt xong, ${esc(tg.name)} sẽ vượt số tiền ban đầu ${vnd(after - base)}</div></div>` : ''}
     <div class="acts"><button class="btn ghost" data-close>Huỷ</button><button class="btn" id="aOk">✓ Duyệt</button></div>`);
-  $('#aOk').onclick = () => { $('#aOk').disabled = true; closeSheet(); mutate('reqApprove', { id }, 'Đã duyệt · thêm vào ' + tg.name); };
+  $('#aOk').onclick = () => {
+    $('#aOk').disabled = true; closeSheet();
+    if (!tg.it) return mutate('reqApprove', { id }, 'Đã duyệt · thêm vào ' + tg.name);
+    // Khoản đích đã có: thêm chi tiết ngay trên máy, lưu ở nền như các thao tác khác
+    tg.it.details = [...(tg.it.details || []), { name: r.name, amount: r.amount, paid: false, note: r.note, due: r.due }];
+    Object.assign(r, { status: 'approved', itemId: tg.it.id, updatedAt: new Date().toISOString(), updatedBy: S.user });
+    render();
+    enqueue('reqApprove', { id }, 'Đã duyệt · thêm vào ' + tg.name);
+  };
 }
 
 function openReject(id) {
