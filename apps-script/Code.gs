@@ -80,6 +80,7 @@ function handle_(p) {
         case 'reqDelete': reqDelete_(p.id, user); break;
         case 'reqReject': reqReject_(p.id, p.reason, user); break;
         case 'reqApprove': reqApprove_(p.id, user); break;
+        case 'reqMove': reqMove_(p.id, p.to, user); break;
         default: return out_({ ok: false, error: 'Unknown action' });
       }
       bump_(); // dữ liệu vừa đổi → bỏ bộ nhớ đệm cũ
@@ -308,9 +309,9 @@ function deleteBoard_(month) {
 }
 
 /* ============ Đề xuất chi ============
- * status: pending (chờ duyệt, người tạo sửa / xoá được) · approved, rejected: khoá hẳn (bị từ chối thì tạo đề xuất mới)
+ * status: pending (chờ duyệt, cả hai người sửa được, chỉ người tạo xoá được) · approved, rejected: khoá hẳn (bị từ chối thì tạo đề xuất mới)
  * Người tạo (by) không tự duyệt / từ chối đề xuất của mình.
- * Hết tháng: đề xuất của tháng đó khoá hẳn, kể cả đơn còn chờ duyệt.
+ * Hết tháng: đề xuất của tháng đó khoá; đơn còn chờ duyệt chỉ chuyển được sang tháng này / tháng tới (reqMove_).
  */
 function reqOpen_(month) {
   month = String(month);
@@ -335,7 +336,7 @@ function reqWrite_(s, row, r) {
   s.getRange(row, 1, 1, REQ_H.length).setNumberFormat('@').setValues([REQ_H.map(h => String(r[h] === undefined ? '' : r[h]))]);
 }
 
-// Tạo mới hoặc sửa (chỉ người tạo, khi còn chờ duyệt)
+// Tạo mới hoặc sửa (cả hai người đều sửa được khi còn chờ duyệt; người tạo giữ nguyên)
 function reqSave_(req, user) {
   req = req || {};
   const now = new Date().toISOString();
@@ -347,7 +348,6 @@ function reqSave_(req, user) {
   if (cur) {
     const r = cleanReq_(cur);
     reqOpen_(r.month);
-    if (r.by !== user) throw new Error('Chỉ người tạo được sửa đề xuất');
     if (r.status !== 'pending') throw new Error(r.status === 'approved' ? 'Đề xuất đã duyệt, không sửa được' : 'Đề xuất bị từ chối, không sửa được — tạo đề xuất mới');
     reqWrite_(s, cur._row, Object.assign(r, f, { updatedAt: now, updatedBy: user }));
   } else {
@@ -371,6 +371,17 @@ function reqReject_(id, reason, user) {
   if (x.r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
   reqWrite_(x.s, x.row, Object.assign(x.r, { status: 'rejected', reason: String(reason || '').trim().slice(0, 200),
     updatedAt: new Date().toISOString(), updatedBy: user }));
+}
+// Chuyển đơn chờ duyệt (kể cả của tháng đã qua) sang tháng này hoặc tháng tới; cả hai người đều chuyển được
+function reqMove_(id, to, user) {
+  const x = reqFind_(id), r = x.r, cur = curMonth_();
+  to = String(to);
+  if (r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
+  if (/^c-/.test(r.month)) throw new Error('Đề xuất trong danh sách riêng không chuyển tháng được');
+  if (to !== cur && to !== monthAdd_(cur, 1)) throw new Error('Chỉ chuyển được sang tháng này hoặc tháng tới');
+  // Khoản đích thuộc tháng cũ: ghi lại tên hiện tại để tháng mới tìm khoản cùng tên
+  const it = r.target.slice(0, 2) === 'i:' && rows_(sheet_('Items', ITEM_H), ITEM_H).find(i => String(i.id) === r.target.slice(2));
+  reqWrite_(x.s, x.row, Object.assign(r, { month: to, targetName: it ? String(it.name) : r.targetName, updatedAt: new Date().toISOString(), updatedBy: user }));
 }
 // Duyệt: thêm 1 dòng chi tiết (chưa trả) vào khoản đích; khoản chưa có trong tháng → tạo theo loại chi
 function reqApprove_(id, user) {

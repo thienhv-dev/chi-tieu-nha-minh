@@ -324,6 +324,8 @@ nav button{position:relative}
 .rq .why{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--pink-t);color:var(--pink);font-size:13px}
 .rq .acts2{display:flex;gap:8px;margin-top:10px}
 .rq .acts2 .btn{flex:1;padding:10px 12px}
+.rq .mv{display:flex;align-items:center;gap:6px;min-height:44px;margin-bottom:-10px;padding:0;font-size:13.5px;font-weight:600;color:var(--blue)}
+.rq .mv svg{width:16px;height:16px;flex:none}
 .rq .st{margin-top:8px;font-size:12.5px;font-weight:600}
 .rq.done .hd .nm,.rq.done .hd b{color:var(--muted)}
 .rq-sec{margin:18px 4px 8px}
@@ -559,7 +561,7 @@ async function call(action, payload = {}, month = S.month) {
   if (action === 'list') res = await fetch(CONFIG.API_URL + '?' + new URLSearchParams({ action, key: S.pin, month }));
   else res = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(body) }); // text/plain → không bị CORS preflight
   const j = await res.json();
-  if (!j.ok) throw new Error(j.error || 'Lỗi máy chủ');
+  if (!j.ok) throw new Error(j.error === 'Unknown action' ? 'Apps Script đang chạy bản cũ, cần triển khai phiên bản mới' : j.error || 'Lỗi máy chủ');
   return j;
 }
 
@@ -626,7 +628,7 @@ function localApi(p) {
     requests: (db.requests || []).filter(r => r.month === p.month),
   };
 }
-// Đề xuất chi trong chế độ demo — cùng luật với reqSave_/reqDelete_/reqReject_/reqApprove_ trong Code.gs
+// Đề xuất chi trong chế độ demo — cùng luật với reqSave_/reqDelete_/reqReject_/reqApprove_/reqMove_ trong Code.gs
 function reqApi(db, p, ts) {
   db.requests ||= [];
   const fail = m => { throw new Error(m); }, rid = () => Math.random().toString(36).slice(2, 10);
@@ -639,7 +641,6 @@ function reqApi(db, p, ts) {
     if (!/^[it]:/.test(f.target) || !f.targetName) fail('Chọn khoản chi');
     if (cur) {
       open(cur.month);
-      if (cur.by !== p.user) fail('Chỉ người tạo được sửa đề xuất');
       if (cur.status !== 'pending') fail(cur.status === 'approved' ? 'Đề xuất đã duyệt, không sửa được' : 'Đề xuất bị từ chối, không sửa được — tạo đề xuất mới');
       Object.assign(cur, f, { updatedAt: ts(), updatedBy: p.user });
     } else {
@@ -656,6 +657,13 @@ function reqApi(db, p, ts) {
     if (r.by === p.user) fail('Không tự từ chối đề xuất của mình');
     if (r.status !== 'pending') fail('Đề xuất đã được xử lý');
     Object.assign(r, { status: 'rejected', reason: String(p.reason || '').trim().slice(0, 200), updatedAt: ts(), updatedBy: p.user });
+  } else if (p.action === 'reqMove') {
+    const r = find(p.id), cur = ym(new Date());
+    if (r.status !== 'pending') fail('Đề xuất đã được xử lý');
+    if (isBoard(r.month)) fail('Đề xuất trong danh sách riêng không chuyển tháng được');
+    if (![cur, addMonth(cur, 1)].includes(p.to)) fail('Chỉ chuyển được sang tháng này hoặc tháng tới');
+    const it = db.items.find(i => 'i:' + i.id === r.target);
+    Object.assign(r, { month: p.to, targetName: it ? it.name : r.targetName, updatedAt: ts(), updatedBy: p.user });
   } else if (p.action === 'reqApprove') {
     const r = find(p.id); open(r.month);
     if (r.by === p.user) fail('Không tự duyệt đề xuất của mình');
@@ -1110,8 +1118,9 @@ function renderItems() {
 
 /* ============ đề xuất chi ============
  * Một người tạo đề xuất (tên, số tiền, khoản đích, hạn, ghi chú), người kia duyệt → thêm 1 dòng chi tiết vào khoản đích.
- * Chờ duyệt: người tạo sửa, xoá được. Đã duyệt / bị từ chối: khoá (bị từ chối thì tạo đề xuất mới).
- * Hết tháng: mọi đề xuất của tháng đó khoá hẳn, kể cả khi mở khoá tháng. Đề xuất chờ duyệt chưa tính vào tổng chi.
+ * Chờ duyệt: cả hai người sửa được, chỉ người tạo xoá được. Đã duyệt / bị từ chối: khoá (bị từ chối thì tạo đề xuất mới).
+ * Đơn chờ duyệt chuyển được sang tháng tới (hoặc về lại tháng này), ai chuyển cũng được.
+ * Hết tháng: đề xuất của tháng đó khoá, kể cả khi mở khoá tháng; đơn còn chờ duyệt vẫn chuyển được sang tháng này. Đề xuất chờ duyệt chưa tính vào tổng chi.
  */
 const reqLive = r => r.status === 'pending' && !isPast(r.month);
 const reqsToMe = () => S.requests.filter(r => reqLive(r) && r.by !== S.user);
@@ -1134,21 +1143,29 @@ function reqOverview() {
   </div>`;
 }
 
+const ICON_MOVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+// Tháng có thể chuyển tới: đang ở tháng này → tháng tới; tháng tới hoặc tháng đã qua → tháng này
+const reqMoveTo = r => r.status !== 'pending' || isBoard(r.month) ? '' : r.month === ym(new Date()) ? addMonth(r.month, 1) : ym(new Date());
+async function moveReq(id) {
+  const r = S.requests.find(x => x.id === id), to = r && reqMoveTo(r); if (!to) return;
+  await mutate('reqMove', { id, to }, `Đã chuyển "${r.name}" sang ${mLong(to)}`);
+  prefetched[to] = 0; prefetchAround(S.month); // tải lại tháng nhận để mở ra là thấy đơn
+}
 function reqCard(r) {
   const mine = r.by === S.user, tg = reqTarget(r), done = r.status === 'approved', live = reqLive(r);
-  const editable = mine && live;
   const head = `<span class="t"><div class="nm">${esc(r.name)}</div>
       <div class="to">→ <span class="k">${esc(tg.name)}</span>${tg.isNew && !done ? ' <span>(tạo mới)</span>' : ''}${Number(r.due) ? dueTag({ due: r.due, status: done ? 'paid' : 'none' }) : ''}</div></span>
     <b>${vnd(r.amount)}</b>`;
   return `<div class="rq ${done ? 'done' : ''}">
-    ${editable ? `<button class="hd" data-req="${r.id}" aria-label="Sửa đề xuất ${esc(r.name)}">${head}</button>` : `<div class="hd">${head}</div>`}
+    ${live ? `<button class="hd" data-req="${r.id}" aria-label="Sửa đề xuất ${esc(r.name)}">${head}</button>` : `<div class="hd">${head}</div>`}
     ${r.note ? `<div class="lbl" style="margin-top:4px">${esc(r.note)}</div>` : ''}
-    <div class="by">${avatar(r.by)}${esc(r.by)} tạo · ${ago(r.createdAt)}</div>
+    <div class="by">${avatar(r.by)}${esc(r.by)} tạo · ${ago(r.createdAt)}${r.status === 'pending' && r.updatedBy && r.updatedBy !== r.by ? ` · ${esc(r.updatedBy)} đã cập nhật` : ''}${live && !mine ? ' · chạm để sửa' : ''}</div>
     ${r.status === 'rejected' ? `<div class="why">${esc(r.updatedBy)} từ chối${r.reason ? ': ' + esc(r.reason) : ''}</div>` : ''}
     ${r.status === 'rejected' && mine && !isPast(r.month) ? `<div class="acts2"><button class="btn ghost" data-reqcopy="${r.id}">Tạo đề xuất mới từ đơn này</button></div>` : ''}
-    ${r.status === 'pending' && !live ? `<div class="st" style="color:var(--muted)">⏱ Hết tháng, chưa được duyệt · đã khoá</div>` : ''}
+    ${r.status === 'pending' && !live ? `<div class="st" style="color:var(--muted)">⏱ Hết tháng, chưa được duyệt</div>` : ''}
     ${live && !mine ? `<div class="acts2"><button class="btn danger" data-reqno="${r.id}" ${S.busy ? 'disabled' : ''}>Từ chối</button><button class="btn" data-reqok="${r.id}" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Đang gửi…' : '✓ Duyệt'}</button></div>` : ''}
     ${live && mine ? `<div class="st" style="color:var(--blue)">Chờ ${esc(CONFIG.USERS.find(u => u.id !== S.user)?.id || 'người kia')} duyệt · chạm để sửa</div>` : ''}
+    ${reqMoveTo(r) ? `<button class="mv" data-reqmove="${r.id}" ${S.busy ? 'disabled' : ''}>${ICON_MOVE}Chuyển sang ${esc(mLong(reqMoveTo(r)).toLowerCase())}</button>` : ''}
     ${done ? `<div class="st" style="color:var(--green)">✓ ${esc(r.updatedBy)} đã duyệt · đã thêm vào ${esc(tg.name)}</div>` : ''}
   </div>`;
 }
@@ -1174,7 +1191,7 @@ function openReq(id, from) {
   const src = from && S.requests.find(x => x.id === from);
   const r = id ? S.requests.find(x => x.id === id) : src ? { name: src.name, amount: src.amount, due: src.due, note: src.note, target: src.target, targetName: src.targetName } : { name: '', amount: '', due: '', note: '', target: '' };
   if (!r) return;
-  if (id && (r.by !== S.user || !reqLive(r))) return;
+  if (id && !reqLive(r)) return;
   // Khoản đích: khoản đang có trong tháng, hoặc loại chi chưa có (duyệt sẽ tạo khoản mới)
   const types = typesList().filter(t => !S.items.some(i => i.name === t.name));
   const opts = [...S.items.map(i => ({ v: 'i:' + i.id, name: i.name, due: i.due })), ...types.map(t => ({ v: 't:' + t.name, name: t.name, due: t.due }))];
@@ -1195,7 +1212,7 @@ function openReq(id, from) {
       </select></div>
     <div class="field"><label>Hạn nộp <span style="font-weight:400">(không bắt buộc)</span></label><div class="row2"><input id="qDue" type="date" min="${ymd(1)}" max="${ymd(lastDay)}" value="${Number(r.due) ? ymd(Number(r.due)) : ''}"><button id="qDueClr" type="button">Bỏ hạn</button></div></div>
     <div class="field"><label>Ghi chú</label><textarea id="qNote" rows="2" placeholder="Không bắt buộc">${esc(r.note)}</textarea></div>
-    <div class="acts">${id ? '<button class="btn danger" id="qDel">Xoá</button>' : '<button class="btn ghost" data-close>Huỷ</button>'}<button class="btn" id="qSave">${id ? 'Lưu' : 'Gửi duyệt'}</button></div>`);
+    <div class="acts">${id && r.by === S.user ? '<button class="btn danger" id="qDel">Xoá</button>' : '<button class="btn ghost" data-close>Huỷ</button>'}<button class="btn" id="qSave">${id ? 'Lưu' : 'Gửi duyệt'}</button></div>`);
   const amt = $('#qAmt');
   amt.oninput = () => fmtAmt(amt);
   // Chọn khoản → điền sẵn hạn của khoản nếu chưa nhập hạn
@@ -1696,6 +1713,7 @@ document.addEventListener('click', e => {
   else if (d.reqcopy) openReq(null, d.reqcopy);
   else if (d.reqok) openApprove(d.reqok);
   else if (d.reqno) openReject(d.reqno);
+  else if (d.reqmove) moveReq(d.reqmove);
 });
 $('#fab').onclick = () => locked() ? toast('Tháng đã qua đang khoá · bấm "Mở khoá để sửa"', true) : S.tab === 'reqs' ? openReq() : openEdit();
 $('#mask').onclick = () => { if (S.user) closeSheet(); };
