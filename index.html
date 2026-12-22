@@ -350,6 +350,9 @@ button{touch-action:manipulation}
 .rn::after{inset:-11px}
 .seg .arrow::after,.years button::after,.boards button::after{content:'';position:absolute;inset:-7px -3px}
 .row .dts button{min-height:44px}
+.row .dtog{display:flex;padding:0;align-items:center;gap:6px;flex:0 0 calc(100% - 38px);min-height:44px;margin:-8px 0 -8px 38px;font-size:13px;font-weight:600;color:var(--blue);text-align:left}
+.row .dtog svg{width:16px;height:16px;flex:none;transition:transform .2s}
+.row .dtog[aria-expanded=true] svg{transform:rotate(180deg)}
 /* Tiêu đề + nút × ở trên và hàng nút ở dưới đứng yên, chỉ phần giữa cuộn */
 .sh-head{flex:none;display:flex;align-items:flex-start;gap:10px;padding:0 18px 12px;border-bottom:1px solid transparent;transition:border-color .15s}
 .sh-head.sc{border-bottom-color:var(--line)}
@@ -955,6 +958,13 @@ function dueTag(i) {
 }
 
 
+// Khoản có từ 2 chi tiết: thu gọn sẵn, bấm mũi tên để mở; máy nhớ khoản nào đang mở
+const openDts = new Set(LS.get('ct_open', []));
+function toggleDts(id) {
+  openDts.has(id) ? openDts.delete(id) : openDts.add(id);
+  LS.set('ct_open', [...openDts]); render();
+  document.querySelector(`[data-dtog="${id}"]`)?.focus({ preventScroll: true });
+}
 function itemRow(i, k) {
       const part = i.status !== 'skip' && hasDetails(i), s = stOf(i), ds = i.details || [], total = amtOf(i);
       const base = Number(i.amount) || 0, inDt = dtSum(i), paid = dtPaid(i), pct = n => Math.round(n / total * 100) + '%';
@@ -963,16 +973,18 @@ function itemRow(i, k) {
       const legend = (paid ? leg('g', 'Đã trả', paid) : '') + (inDt > paid ? leg('u', 'Chưa trả', inDt - paid) : '')
         + (base > inDt ? leg('e', 'Còn dư', base - inDt) : base && inDt > base ? leg('over', 'Vượt', inDt - base) : '');
       const dDue = d => !d.paid && Number(d.due);
+      const fold = ds.length > 1, open = !fold || openDts.has(i.id), nPaid = ds.filter(d => d.paid).length;
       return `
       <div class="row ${i.status === 'skip' ? 'skip' : ''}">
         <button class="mid" data-edit="${i.id}" style="display:flex;align-items:center;gap:12px;text-align:left">
           <span class="no">${k + 1}</span>
           <span style="min-width:0;flex:1"><div class="nm">${esc(i.name)}</div>
-            <div class="amt">${part && remainOf(i) ? `<b class="left">${vnd(remainOf(i))}</b> còn <span class="of">/ ${cstr(total)}</span>` : vnd(total)}${ds.length && !part ? ` · ${ds.length} mục` : ''}${i.note ? ' · ' + esc(i.note) : ''}${dueTag(i)}</div></span>
+            <div class="amt">${part && remainOf(i) ? `<b class="left">${vnd(remainOf(i))}</b> còn <span class="of">/ ${cstr(total)}</span>` : vnd(total)}${i.note ? ' · ' + esc(i.note) : ''}${dueTag(i)}</div></span>
         </button>
         <button class="pill ${s.cls}" data-cycle="${i.id}">${s.label}</button>
         ${part ? `<div class="dprog"><span class="dbar"><i style="width:${pct(paid)}"></i><i class="u" style="width:${pct(inDt - paid)}"></i></span><span class="dleg">${legend}</span></div>` : ''}
-        ${ds.length ? `<div class="dts">${ds.map(d => `<button class="${d.paid ? 'paid' : ''}" data-edit="${i.id}" aria-label="${esc(d.name)}: ${d.paid ? 'đã trả' : 'chưa trả'} — mở để sửa">
+        ${fold ? `<button class="dtog" data-dtog="${i.id}" aria-expanded="${open}" aria-label="${open ? 'Thu gọn' : 'Mở'} chi tiết ${esc(i.name)}"><span>${ds.length} chi tiết${nPaid ? ` · ${nPaid} đã trả` : ''}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>` : ''}
+        ${ds.length && open ? `<div class="dts">${ds.map(d => `<button class="${d.paid ? 'paid' : ''}" data-edit="${i.id}" aria-label="${esc(d.name)}: ${d.paid ? 'đã trả' : 'chưa trả'} — mở để sửa">
           <span class="ck">${d.paid ? '✓' : ''}</span><span class="dn"><i class="t">${esc(dtName(i, d))}</i>${dDue(d) || d.note ? `<small>${dDue(d) ? dueTag({ due: d.due, status: 'none' }) : ''}${d.note ? `<em>${esc(d.note)}</em>` : ''}</small>` : ''}</span><b>${vnd(d.amount)}</b></button>`).join('')}</div>` : ''}
       </div>`;
 }
@@ -1652,6 +1664,7 @@ document.addEventListener('click', e => {
   // Tháng đã qua đang khoá: chặn mọi thao tác sửa
   if (locked() && (d.edit || d.cycle || d.copy || 'add' in d || 'template' in d || 'income' in d || d.req || d.reqok || d.reqno || d.reqcopy || 'reqadd' in d))
     return toast('Tháng đã qua đang khoá · bấm "Mở khoá để sửa"', true);
+  if (d.dtog) return toggleDts(d.dtog);
   if ('unlock' in d) { unlocked = S.month; return render(); }
   if ('relock' in d) { unlocked = ''; return render(); }
   if ('rename' in d) return openMonthName();
