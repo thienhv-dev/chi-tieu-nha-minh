@@ -78,6 +78,7 @@ header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 8
 .boards::-webkit-scrollbar{display:none}
 .boards button{flex:none;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);border:1px solid var(--line);white-space:nowrap}
 .boards button.on{background:var(--blue-t);border-color:color-mix(in srgb,var(--blue) 25%,var(--line));color:var(--blue);font-weight:600}
+.boards button.on svg{width:14px;height:14px;margin-left:6px;vertical-align:-2px}
 .boards .add{border-style:dashed;color:var(--blue)}
 .lockbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:8px 12px;border-radius:12px;background:var(--gray-t);font-size:13.5px;color:var(--muted);font-weight:500}
 .lockbar button{color:var(--blue);font-weight:700;font-size:13.5px;white-space:nowrap}
@@ -369,7 +370,7 @@ button{touch-action:manipulation}
 button:disabled{opacity:.5;pointer-events:none}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
 .grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
-.sheet h3{margin:0 0 14px;font-size:20px;padding-right:44px}
+.sheet h3{overflow-wrap:anywhere;margin:0 0 14px;font-size:20px;padding-right:44px}
 .sheet-x{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;background:var(--gray-t);color:var(--muted);font-size:22px;line-height:1;display:grid;place-items:center}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
@@ -695,7 +696,8 @@ function seedDemo() {
 function setData(j, month = S.month) {
   j.items.forEach(i => { if (!STATUS[i.status]) i.status = 'none'; if (!Array.isArray(i.details)) i.details = []; });
   const months = (j.months || []).filter(m => /^\d{4}-\d{2}$/.test(m));
-  const names = Object.fromEntries(Object.entries(j.monthNames || {}).filter(([k]) => isBoard(k)));
+  const names = Object.fromEntries(Object.entries(j.monthNames || {}).filter(([k]) => isBoard(k)
+    && !Q.some(op => op.action === 'deleteBoard' && op.month === k))); // đang chờ xoá thì không hiện lại
   Object.assign(S, { months, monthNames: names, types: j.types || [] });
   if (month === S.month) Object.assign(S, { items: j.items, income: j.income || [], lastIncome: j.lastIncome || [], requests: j.requests || [] });
   if (!DEMO) {
@@ -886,7 +888,10 @@ function renderHeader() {
   $('#months').innerHTML = list.map(m => `<button data-m="${m}" class="${m === S.month ? 'on' : ''}">${mShort(m)}</button>`).join('');
   const on = $('#months .on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   const boards = Object.keys(S.monthNames).filter(isBoard).sort((a, b) => S.monthNames[a].localeCompare(S.monthNames[b], 'vi'));
-  $('#boards').innerHTML = boards.map(m => `<button data-m="${m}" class="${m === S.month ? 'on' : ''}">${esc(S.monthNames[m])}</button>`).join('')
+  // Danh sách đang mở có thêm bút: chạm lần nữa để đổi tên / xoá
+  $('#boards').innerHTML = boards.map(m => m === S.month
+    ? `<button data-rename class="on" aria-label="Đổi tên hoặc xoá danh sách ${esc(S.monthNames[m])}">${esc(S.monthNames[m])}${ICON.edit}</button>`
+    : `<button data-m="${m}">${esc(S.monthNames[m])}</button>`).join('')
     + '<button class="add" data-newboard>+ Danh sách</button>';
   $('#nextM').disabled = !isBoard(S.month) && S.month >= addMonth(cur, 1); // chỉ mở tới tháng kế tiếp
   const lb = $('#lockbar'), past = isPast(S.month);
@@ -1032,13 +1037,7 @@ function openMonthName() {
   openSheet(`<h3>Danh sách riêng</h3>
     <div class="field"><label>Tên danh sách</label><input id="mnIn" maxlength="30" value="${esc(cur)}" placeholder="VD: Mặc định, Đám cưới"></div>
     <div class="acts"><button class="btn danger" id="mnDel">Xoá danh sách</button><button class="btn" id="mnSave">Lưu</button></div>`);
-  $('#mnDel') && ($('#mnDel').onclick = () => {
-    if (!confirm(`Xoá danh sách "${cur}" cùng toàn bộ khoản chi, thu nhập trong đó?`)) return;
-    closeSheet();
-    enqueue('deleteBoard', {}, `Đã xoá "${cur}"`); // gửi với khoá của danh sách trước khi rời đi
-    delete S.monthNames[S.month]; delete CACHE.m[S.month];
-    switchMonth(ym(new Date()));
-  });
+  $('#mnDel').onclick = () => confirmDeleteBoard(cur);
   setTimeout(() => $('#mnIn')?.focus(), 250);
   $('#mnSave').onclick = () => {
     const name = $('#mnIn').value.trim();
@@ -1048,6 +1047,20 @@ function openMonthName() {
     S.monthNames[S.month] = name;
     render();
     enqueue('setMonthName', { name }, 'Đã đổi tên danh sách');
+  };
+}
+
+// Popup xác nhận xoá danh sách riêng; Huỷ thì quay lại form đổi tên
+function confirmDeleteBoard(name) {
+  openSheet(`<h3>Xoá danh sách "${esc(name)}"?</h3>
+    <div class="lbl" style="font-size:15px">${S.loading ? 'Toàn bộ khoản chi và khoản thu' : `${S.items.length} khoản chi và ${S.income.length} khoản thu`} trong danh sách này sẽ bị xoá luôn, không khôi phục được. Các tháng đã sao chép từ đây không bị ảnh hưởng.</div>
+    <div class="acts"><button class="btn ghost" id="dbNo">Huỷ</button><button class="btn" id="dbYes" style="background:var(--pink)">Xoá</button></div>`);
+  $('#dbNo').onclick = openMonthName;
+  $('#dbYes').onclick = () => {
+    closeSheet();
+    enqueue('deleteBoard', {}, `Đã xoá "${name}"`); // gửi với khoá của danh sách trước khi rời đi
+    delete S.monthNames[S.month]; delete CACHE.m[S.month];
+    switchMonth(ym(new Date()));
   };
 }
 
