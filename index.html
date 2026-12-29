@@ -212,16 +212,17 @@ input,textarea{font:inherit;color:var(--ink)}
 .tile .lbl svg{width:14px;height:14px;color:var(--blue)}
 .tile b{display:block;font-size:20px;font-weight:700;margin-top:2px}
 .tile small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.inc-row{display:grid;grid-template:"nm nm x" auto "amt dl dl" auto/minmax(0,1fr) auto 44px;align-items:center;gap:2px 10px;margin-bottom:10px;padding:6px 6px 12px 12px;background:var(--card2);border:1px solid var(--line);border-radius:16px}
-.inc-row input{width:100%;height:42px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px;outline:none}
+.inc-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:10px;padding:6px 12px 12px;background:var(--card2);border:1px solid var(--line);border-radius:16px}
+.inc-row input{height:44px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px;outline:none}
 .inc-row input:focus{border-color:var(--blue)}
-.inc-row .nm{grid-area:nm;border-color:transparent;background:none;padding:0;font-weight:600}
+.inc-row .nm{flex:1 1 calc(100% - 40px);border-color:transparent;background:none;padding:0;font-weight:600}
 .inc-row .nm:focus{border-color:transparent}
-.inc-row .amt{grid-area:amt;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.inc-row .x{grid-area:x;width:44px;height:44px;color:var(--muted);font-size:22px;line-height:1}
-.inc-row .dl{grid-area:dl;display:flex;align-items:center;gap:8px;padding-right:6px;font-size:13px;color:var(--muted);white-space:nowrap}
-.inc-row .dd{width:52px;padding:0;text-align:center}
-@media(min-width:720px){#types .inc-row{grid-template:"nm amt dl x" auto/minmax(0,1.6fr) minmax(0,1fr) auto 44px;padding:6px 6px 6px 12px}}
+.inc-row .x{flex:none;width:28px;height:28px;border-radius:50%;color:var(--muted);font-size:20px;line-height:1}
+/* Số tiền + ngày: chia đôi hàng, chật quá thì tự xuống dòng */
+.inc-row .amt,.inc-row .dp{flex:1 1 120px;width:0}
+.inc-row .amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.inc-row .dp svg{display:none}
+@media(min-width:720px){#types .inc-row{padding-bottom:6px}#types .nm{flex:2 1 0}#types .x{order:1}#types .cal{order:2;margin-bottom:-6px}}
 .dtw{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:8px 12px 6px;margin-bottom:10px;transition:background .2s,border-color .2s}
 .dtw.paid{background:var(--green-t)}
 .dt-top{display:flex;align-items:center;gap:10px}
@@ -231,20 +232,28 @@ input,textarea{font:inherit;color:var(--ink)}
 .field .dtw .nm{flex:1;height:40px;border:0;background:transparent;padding:0;font-weight:600}
 .dtw.paid .nm{text-decoration:line-through;color:var(--muted)}
 .dtw .x{width:28px;height:28px;flex:none;border-radius:50%;color:var(--muted);font-size:20px;line-height:1}
-.dtw .x:active{background:var(--gray-t)}
+.dtw .x:active,.inc-row .x:active{background:var(--gray-t)}
 .dt-mid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;margin:2px 0 6px}
-.field .dt-f{margin:0;font-size:12px}
+.field .dt-f{margin:0;font-size:12px;color:var(--muted)}
 .dt-f>span:first-child{display:block;margin-bottom:3px}
-.field .dt-f input{height:42px;padding:0 10px;font-size:16px;border-radius:10px;background:var(--card)}
-/* Ô ngày: iPhone để trống trơn khi chưa chọn → vỏ .db hiện chữ gợi ý */
-.db{position:relative;display:block;flex:1;min-width:0}
-.field .db input{display:flex;align-items:center;text-align:left}
-.db input::-webkit-date-and-time-value{margin:0;text-align:left}
-.db.blank::after{content:'Chọn ngày';position:absolute;inset:0;display:flex;align-items:center;padding-left:15px;font-size:16px;color:var(--muted);opacity:.7;pointer-events:none}
-.dt-f .db.blank::after{padding-left:11px}
-.db.blank input::-webkit-datetime-edit{opacity:0}
-.db.blank+button{display:none}
-@media(hover:hover){.db.blank:focus-within::after{content:none}.db.blank input:focus::-webkit-datetime-edit{opacity:1}}
+.field .dt-f input{height:44px;padding:0 10px;font-size:16px;border-radius:10px;background:var(--card)}
+/* Ô chọn ngày là nút của app, bảng ngày mở ngay bên dưới. Không dùng ô ngày của Safari: iPhone tự vẽ, dễ tràn khung */
+.dp{display:flex;align-items:center;gap:8px;width:100%;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card2);color:var(--ink);font-size:16px;text-align:left}
+.dt-f .dp,.inc-row .dp{height:44px;padding:0 10px;border-radius:10px;background:var(--card)}
+.dp svg{flex:none;width:18px;height:18px;color:var(--muted)}
+.dp span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp.blank span{color:var(--muted);opacity:.7}
+.dp[aria-expanded=true]{border-color:var(--blue)}
+.cal{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,56px));justify-content:center;gap:0 2px;margin-top:8px;padding:8px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);animation:cal .16s ease-out}
+@keyframes cal{from{opacity:0;transform:translateY(-6px)}}
+/* Nằm trong thẻ: trải hết bề ngang thẻ cho ô ngày đủ to để chạm */
+.dt-mid .cal{margin:0 -12px;padding:8px 4px;border-width:1px 0;border-radius:0}
+.inc-row .cal{flex:1 0 calc(100% + 24px);margin:6px -12px -12px;padding:8px 4px;border-width:1px 0 0;border-radius:0 0 15px 15px}
+.cal i{padding:4px 0;font-style:normal;font-size:12px;font-weight:600;color:var(--muted);text-align:center}
+.cal button{height:44px;border-radius:12px;color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.cal .today{box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue);font-weight:700}
+.cal .on{background:var(--blue);color:var(--on-accent);font-weight:700}
+.cal .clr{grid-column:1/-1;height:44px;color:var(--muted);font-size:14px;font-weight:600}
 .field .dt-f .amt{text-align:right;font-weight:600}
 .dt-f.wide{grid-column:1/-1}
 .row .dts .dn small{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin-top:2px;font-size:12px;color:var(--muted)}
@@ -305,8 +314,6 @@ input,textarea{font:inherit;color:var(--ink)}
 .due-tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--gray-t);color:var(--muted);white-space:nowrap}
 .due-tag.soon{background:var(--orange-t);color:var(--orange)}
 .due-tag.late{background:var(--pink-t);color:var(--pink)}
-.field .row2{display:flex;gap:8px}
-.field .row2 button{flex:none;padding:0 14px;color:var(--muted);font-weight:600;font-size:14px}
 .due .nm b{font-weight:600;white-space:nowrap}
 .more{display:block;width:100%;min-height:44px;margin-bottom:-10px;border-top:1px solid var(--line);color:var(--blue);font-weight:600;font-size:14px;text-align:center}
 .inc-empty{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
@@ -374,8 +381,8 @@ nav .fab.dim{opacity:.4}
   max-width:560px;margin:0 auto;max-height:calc(var(--vh,100dvh) - env(safe-area-inset-top) - 20px);overflow:hidden;display:flex;flex-direction:column}
 @supports not (height:1dvh){.sheet{max-height:86vh}}
 /* Vùng chạm tối thiểu 44×44px: nút nhỏ giữ nguyên hình, vùng bấm nới ra bằng ::after */
-.me,.sheet-x,.dtw .x,.dtw .pd,.seg .months button,.years button,.boards button,.pill,.ct .right,.btn.sm,.lockbar button,.lrow button,.tp-dirty button{position:relative;z-index:1}
-.sheet-x::after,.dtw .x::after,.dtw .pd::after{content:'';position:absolute;inset:-9px}
+.me,.sheet-x,.dtw .x,.inc-row .x,.dtw .pd,.seg .months button,.years button,.boards button,.pill,.ct .right,.btn.sm,.lockbar button,.lrow button,.tp-dirty button{position:relative;z-index:1}
+.sheet-x::after,.dtw .x::after,.inc-row .x::after,.dtw .pd::after{content:'';position:absolute;inset:-9px}
 .years button::after,.boards button::after{content:'';position:absolute;inset:-8px -3px}
 .seg .months button::after{content:'';position:absolute;inset:-4px -2px}
 .me::after,.pill::after,.btn.sm::after{content:'';position:absolute;inset:-7px 0}
@@ -443,8 +450,6 @@ button:disabled{opacity:.5;pointer-events:none}
   nav button{font-size:9.5px;letter-spacing:-.02em}
   .month-summary{padding:18px}
   .tl-row{gap:8px}
-  .inc-row .dl{gap:6px;padding-right:2px}
-  .inc-row .dd{width:42px}
 }
 </style>
 </head>
@@ -582,6 +587,7 @@ const ICON = {
   pie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
   bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
   coin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.5-.8-1.5-1.3-2.8-1.3-1.7 0-2.8.8-2.8 2s1.2 1.7 2.8 2.1 2.8.9 2.8 2.1-1.1 2-2.8 2c-1.3 0-2.4-.5-2.9-1.4M12 6v1.9M12 16.1V18"/></svg>',
   chev: '<svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg>',
@@ -1145,7 +1151,7 @@ function openIncome() {
       <input class="nm" value="${esc(x.name || '')}" placeholder="Tên (VD: Thưởng)" aria-label="Tên khoản thu">
       <button class="x" aria-label="Xoá dòng">×</button>
       <input class="amt" inputmode="numeric" value="${fmt(x.amount)}" placeholder="0" aria-label="Số tiền">
-      <label class="dl">Ngày nhận<input class="dd" inputmode="numeric" maxlength="2" value="${Number(x.day) || ''}" placeholder="—" aria-label="Ngày nhận (trong tháng), trống = có sẵn"></label></div>`;
+      ${dayBox(Number(x.day), { mon: isBoard(S.month) ? '' : S.month, pre: 'Nhận ngày', ph: 'Ngày nhận' })}</div>`;
   openSheet(`<h3>Thu nhập ${mLong(S.month).toLowerCase()}</h3>
     <div class="lbl" style="margin-bottom:12px">Ngày nhận: ngày tiền về trong tháng (VD lương ngày 10). Để trống nếu tiền đã có sẵn, VD "Số dư đầu tháng".</div>
     ${fromLast ? '<div class="lbl" style="margin-bottom:12px">Đã điền sẵn từ tháng trước, sửa nếu khác.</div>' : ''}
@@ -1154,11 +1160,10 @@ function openIncome() {
     <div class="inc-sum"><span>Tổng thu</span><b id="incSum"></b></div>
     <div class="acts"><button class="btn ghost" id="incCancel">Huỷ</button><button class="btn" id="incSave">Lưu</button></div>`);
   const box = $('#incs');
-  const read = () => [...box.querySelectorAll('.inc-row')].map(r => ({ name: r.querySelector('.nm').value.trim(), amount: parseAmt(r.querySelector('.amt').value), day: Math.min(31, parseAmt(r.querySelector('.dd').value)) || '' }));
+  const read = () => [...box.querySelectorAll('.inc-row')].map(r => ({ name: r.querySelector('.nm').value.trim(), amount: parseAmt(r.querySelector('.amt').value), day: Number(r.querySelector('.dp').value) || '' }));
   const sum = () => { $('#incSum').textContent = vnd(read().reduce((s, x) => s + x.amount, 0)); };
   box.oninput = e => {
     if (e.target.classList.contains('amt')) fmtAmt(e.target);
-    if (e.target.classList.contains('dd')) { const n = Math.min(31, parseAmt(e.target.value)); e.target.value = n || ''; }
     sum();
   };
   box.onclick = e => { const x = e.target.closest('.x'); if (x) { x.parentElement.remove(); sum(); } };
@@ -1262,9 +1267,7 @@ function openReq(id, from) {
   const types = typesList().filter(t => !S.items.some(i => i.name === t.name));
   const opts = [...S.items.map(i => ({ v: 'i:' + i.id, name: i.name, due: i.due })), ...types.map(t => ({ v: 't:' + t.name, name: t.name, due: t.due }))];
   const cur = opts.find(o => o.v === r.target) || (r.targetName && opts.find(o => o.name === r.targetName));
-  const refM = isBoard(S.month) ? ym(new Date()) : S.month;
-  const [yy, mm] = refM.split('-').map(Number), lastDay = new Date(yy, mm, 0).getDate();
-  const ymd = d => refM + '-' + String(Math.min(d, lastDay)).padStart(2, '0');
+  const mon = isBoard(S.month) ? '' : S.month, inMon = d => Math.min(Number(d) || 0, daysIn(mon));
   const opt = o => `<option value="${esc(o.v)}" ${cur && cur.v === o.v ? 'selected' : ''}>${esc(o.name)}</option>`;
   openSheet(`<h3>${id ? 'Sửa đề xuất' : 'Tạo đề xuất chi'}</h3>
     ${src ? `<div class="rq" style="padding:0;border:0;margin:-6px 0 12px"><div class="why">Đơn cũ bị ${esc(src.updatedBy)} từ chối${src.reason ? ': ' + esc(src.reason) : ''}. Đây là đề xuất mới.</div></div>` : ''}
@@ -1276,7 +1279,7 @@ function openReq(id, from) {
         ${S.items.length ? `<optgroup label="Khoản trong ${esc(mLabel(S.month))}">${opts.filter(o => o.v.startsWith('i:')).map(opt).join('')}</optgroup>` : ''}
         ${types.length ? `<optgroup label="Loại chi (duyệt sẽ tạo khoản mới)">${opts.filter(o => o.v.startsWith('t:')).map(opt).join('')}</optgroup>` : ''}
       </select></div>
-    <div class="field"><label>Hạn nộp <span style="font-weight:400">(không bắt buộc)</span></label><div class="row2">${dateBox(`id="qDue" min="${ymd(1)}" max="${ymd(lastDay)}"`, Number(r.due) ? ymd(Number(r.due)) : '')}<button id="qDueClr" type="button">Bỏ hạn</button></div></div>
+    <div class="field"><label>Hạn nộp <span style="font-weight:400">(không bắt buộc)</span></label>${dayBox(inMon(r.due), { id: 'qDue', mon })}</div>
     <div class="field"><label>Ghi chú</label><textarea id="qNote" rows="2" placeholder="Không bắt buộc">${esc(r.note)}</textarea></div>
     <div class="acts">${id && r.by === S.user ? '<button class="btn danger" id="qDel">Xoá</button>' : '<button class="btn ghost" data-close>Huỷ</button>'}<button class="btn" id="qSave">${id ? 'Lưu' : 'Gửi duyệt'}</button></div>`);
   const amt = $('#qAmt');
@@ -1284,9 +1287,8 @@ function openReq(id, from) {
   // Chọn khoản → điền sẵn hạn của khoản nếu chưa nhập hạn
   $('#qTarget').onchange = () => {
     const o = opts.find(x => x.v === $('#qTarget').value);
-    if (o && Number(o.due) && !$('#qDue').value) setDate($('#qDue'), ymd(Number(o.due)));
+    if (o && Number(o.due) && !$('#qDue').value) setDay($('#qDue'), inMon(o.due));
   };
-  $('#qDueClr').onclick = () => setDate($('#qDue'), '');
   $('#qDel') && ($('#qDel').onclick = () => {
     if (!confirm(`Xoá đề xuất "${r.name}"?`)) return;
     closeSheet(); S.requests = S.requests.filter(x => x.id !== id); render();
@@ -1299,7 +1301,7 @@ function openReq(id, from) {
     if (!o) return toast('Chọn khoản chi', true);
     const now = new Date().toISOString();
     const req = { id: id || Math.random().toString(36).slice(2, 10), month: S.month, name, amount, target: o.v, targetName: o.name,
-      due: $('#qDue').value ? Number($('#qDue').value.slice(8)) : '', note: $('#qNote').value.trim() };
+      due: Number($('#qDue').value) || '', note: $('#qNote').value.trim() };
     closeSheet();
     if (id) Object.assign(r, req, { updatedAt: now, updatedBy: S.user });
     else S.requests.push({ ...req, status: 'pending', by: S.user, reason: '', createdAt: now, updatedAt: now, updatedBy: S.user, itemId: '' });
@@ -1550,7 +1552,7 @@ if (vv) ['resize', 'scroll'].forEach(t => vv.addEventListener(t, () => fitSheet(
 {
   const sh = $('#sheet'); let y0 = null, dy = 0;
   sh.addEventListener('input', () => { sheetDirty = true; });
-  sh.addEventListener('click', e => { if (e.target.closest('.dtw button, .inc-row button, .chips button, .addrow')) sheetDirty = true; });
+  sh.addEventListener('click', e => { if (e.target.closest('.dtw .x, .dtw .pd, .inc-row .x, .chips button, .addrow')) sheetDirty = true; });
   // Kéo phần đầu tấm trượt xuống để đóng; vuốt ở chỗ khác thì không để trang phía sau cuộn theo
   sh.addEventListener('touchstart', e => { y0 = S.user && !e.target.closest('.sh-body, .sh-foot, button') ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
   sh.addEventListener('touchmove', e => {
@@ -1625,13 +1627,13 @@ window.addEventListener('beforeunload', e => { if (typesDirty) e.preventDefault(
 
 function renderTypes() {
   const el = $('#tab-types');
-  if (typesDirty) return;
+  if (typesDirty || $('#types .cal')) return; // đang sửa / đang chọn ngày thì không vẽ lại
   const fmt = n => Number(n) ? Number(n).toLocaleString('vi-VN') : '';
   const row = (x = {}) => `<div class="inc-row">
       <input class="nm" value="${esc(x.name || '')}" placeholder="Tên loại" aria-label="Tên loại">
       <button class="x" aria-label="Xoá dòng">×</button>
       <input class="amt" inputmode="numeric" value="${fmt(x.amount)}" placeholder="Số tiền" aria-label="Số tiền mặc định">
-      <label class="dl">Hạn ngày<input class="dd" inputmode="numeric" maxlength="2" value="${x.due || ''}" placeholder="—" aria-label="Hạn nộp (ngày trong tháng)"></label></div>`;
+      ${dayBox(Number(x.due), { pre: 'Hạn ngày', ph: 'Hạn nộp' })}</div>`;
   el.innerHTML = `<div class="sec" style="margin-top:8px"><h2>Loại khoản chi</h2></div>
     <div class="card">
       <div class="lbl" style="margin-bottom:14px">Hiện trong ô chọn khi thêm khoản chi và dùng cho nút "Tạo từ mẫu". Chọn loại nào thì số tiền và hạn (ngày trong tháng) của loại đó được điền sẵn.</div>
@@ -1642,34 +1644,76 @@ function renderTypes() {
     </div>`;
   const box = $('#types');
   const dirty = () => { typesDirty = true; $('#tpDirty').hidden = false; $('#tpBar').classList.add('dirty'); };
-  $('#tpReset').onclick = () => { typesDirty = false; renderTypes(); };
+  $('#tpReset').onclick = () => { closeCal(); typesDirty = false; renderTypes(); };
   box.oninput = e => {
     dirty();
     if (e.target.classList.contains('amt')) fmtAmt(e.target);
-    if (e.target.classList.contains('dd')) { const n = Math.min(31, parseAmt(e.target.value)); e.target.value = n || ''; }
   };
   box.onclick = e => { const x = e.target.closest('.x'); if (x) { x.parentElement.remove(); dirty(); } };
   $('#tpAdd').onclick = () => { dirty(); box.insertAdjacentHTML('beforeend', row()); box.lastElementChild.querySelector('.nm').focus(); };
   $('#tpSave').onclick = () => {
     const types = [...box.querySelectorAll('.inc-row')].map(r => ({
-      name: r.querySelector('.nm').value.trim(), amount: parseAmt(r.querySelector('.amt').value), due: parseAmt(r.querySelector('.dd').value) || '',
+      name: r.querySelector('.nm').value.trim(), amount: parseAmt(r.querySelector('.amt').value), due: Number(r.querySelector('.dp').value) || '',
     })).filter(x => x.name || x.amount);
     if (types.some(x => !x.name)) return toast('Nhập tên cho loại', true);
     if (new Set(types.map(x => x.name.toLowerCase())).size < types.length) return toast('Tên loại bị trùng', true);
-    document.activeElement?.blur();
+    document.activeElement?.blur(); closeCal();
     typesDirty = false; S.types = types; render();
     enqueue('setTypes', { types }, 'Đã lưu loại khoản chi');
   };
 }
 
-// Ô ngày có vỏ .db: chưa chọn thì hiện "Chọn ngày" (iPhone để trống trơn). Đặt giá trị bằng code thì dùng setDate
-const dateBox = (attrs, v) => `<span class="db ${v ? '' : 'blank'}"><input type="date" ${attrs} value="${v}"></span>`;
-const markDate = el => el.parentElement.classList.toggle('blank', !el.value);
-const setDate = (el, v) => { el.value = v; markDate(el); };
-['input', 'change'].forEach(t => document.addEventListener(t, e => { if (e.target.type === 'date') markDate(e.target); }));
+/* ============ ô chọn ngày ============ */
+// Hạn nộp / ngày nhận chỉ là "ngày mấy trong tháng" → chạm ô, chạm ngày trong bảng là xong. Giá trị nằm ở button.value.
+// Ô ngày của Safari trên iPhone cho chọn cả tháng khác (app chỉ lưu số ngày → sai hạn) và chạm vào ô trống là tự điền hôm nay.
+// mon 'YYYY-MM' → bảng có thứ trong tuần; '' (danh sách riêng, loại chi) → chỉ số ngày 1–31
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const daysIn = mon => { const [y, m] = mon.split('-').map(Number); return mon ? new Date(y, m, 0).getDate() : 31; };
+function dayLabel(d, { mon, pre }) {
+  if (pre || !mon) return `${pre || 'Ngày'} ${d}`;
+  const [y, m] = mon.split('-').map(Number), two = n => String(n).padStart(2, '0');
+  return `${WD[new Date(y, m - 1, d).getDay()]}, ${two(d)}/${two(m)}`;
+}
+const dayBox = (d, { id = '', mon = '', pre = '', ph = 'Chọn ngày' } = {}) => `<button type="button" ${id && `id="${id}"`} class="dp ${d ? '' : 'blank'}" value="${d || ''}"
+  data-mon="${mon}" data-pre="${pre}" data-ph="${ph}" aria-expanded="false">${ICON.cal}<span>${d ? dayLabel(d, { mon, pre }) : ph}</span></button>`;
+function setDay(b, d) {
+  b.value = d || ''; b.classList.toggle('blank', !d);
+  b.querySelector('span').textContent = d ? dayLabel(d, b.dataset) : b.dataset.ph;
+}
+function closeCal() { $('.cal')?.remove(); $('.dp[aria-expanded=true]')?.setAttribute('aria-expanded', 'false'); }
+function toggleCal(b) {
+  const open = b.getAttribute('aria-expanded') === 'true', at = document.activeElement, typing = at && at.matches('input, textarea');
+  closeCal();
+  if (open) return;
+  if (typing) at.blur(); // cất bàn phím lấy chỗ cho bảng ngày
+  const mon = b.dataset.mon, cur = Number(b.value), now = new Date(), today = mon === ym(now) ? now.getDate() : 0;
+  const first = mon ? (new Date(mon + '-01T00:00').getDay() + 6) % 7 : 0, cal = document.createElement('div');
+  cal.className = 'cal';
+  cal.innerHTML = (mon ? [1, 2, 3, 4, 5, 6, 0].map(i => `<i>${WD[i]}</i>`).join('') : '')
+    + Array.from({ length: daysIn(mon) }, (_, i) => i + 1).map(d => `<button type="button" data-day="${d}" class="${d === cur ? 'on' : d === today ? 'today' : ''}"${d === 1 ? ` style="grid-column-start:${first + 1}"` : ''}>${d}</button>`).join('')
+    + (cur ? '<button type="button" class="clr" data-day="">Bỏ chọn ngày</button>' : '');
+  (b.closest('.dt-f') || b).after(cal);
+  b.setAttribute('aria-expanded', 'true');
+  // Cuộn vừa đủ để thấy trọn bảng ngày
+  const show = () => {
+    const box = b.closest('.sh-body'), y = e => e.getBoundingClientRect();
+    const top = box ? y(box).top : y($('.bar')).bottom, end = box ? y(box).bottom : Math.min(y($('nav')).top, y($('#tpBar')).top);
+    const dy = Math.min(y(cal).bottom - end + 12, y(b).top - top - 12);
+    if (dy > 0) (box || window).scrollBy({ top: dy, behavior: 'smooth' });
+  };
+  show();
+  if (typing) setTimeout(show, 350); // đợi bàn phím cất xong
+}
+function pickDay(d) {
+  const b = $('.dp[aria-expanded=true]');
+  closeCal();
+  if (!b) return;
+  setDay(b, Number(d));
+  b.dispatchEvent(new Event('input', { bubbles: true }));
+}
 
-// Một thẻ chi tiết trong màn sửa khoản. c = { ymd, lastDay } để chọn hạn nộp trong tháng
-const dtRow = (x = {}, c) => `<div class="dtw ${x.paid ? 'paid' : ''}">
+// Một thẻ chi tiết trong màn sửa khoản. mon: tháng của khoản, để chọn hạn nộp
+const dtRow = (x = {}, mon) => `<div class="dtw ${x.paid ? 'paid' : ''}">
     <div class="dt-top">
       <button type="button" class="pd ${x.paid ? 'on' : ''}" aria-label="Đánh dấu đã trả"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
       <input class="nm" value="${esc(x.name || '')}" placeholder="Tên chi tiết, VD Điện thoại" aria-label="Tên chi tiết">
@@ -1677,7 +1721,7 @@ const dtRow = (x = {}, c) => `<div class="dtw ${x.paid ? 'paid' : ''}">
     </div>
     <div class="dt-mid">
       <label class="dt-f"><span>Số tiền</span><input class="amt" inputmode="numeric" value="${Number(x.amount) ? Number(x.amount).toLocaleString('vi-VN') : ''}" placeholder="0"></label>
-      <label class="dt-f"><span>Hạn nộp</span>${dateBox(`class="ddate" min="${c.ymd(1)}" max="${c.ymd(c.lastDay)}"`, Number(x.due) ? c.ymd(Math.min(Number(x.due), c.lastDay)) : '')}</label>
+      <div class="dt-f"><span>Hạn nộp</span>${dayBox(Math.min(Number(x.due) || 0, daysIn(mon)), { mon })}</div>
       <label class="dt-f wide"><span>Ghi chú</span><input class="dnote" value="${esc(x.note || '')}" placeholder="Không bắt buộc"></label>
     </div></div>`;
 
@@ -1686,10 +1730,7 @@ function openEdit(id) {
   if (!it) return;
   let st = hasDetails(it) && it.status !== 'skip' ? (remainOf(it) ? 'none' : 'paid') : it.status || 'none';
   const types = typesList(), custom = !!id && !types.some(x => x.name === it.name);
-  // Danh sách riêng không có tháng → chọn hạn theo tháng hiện tại, chỉ lưu số ngày
-  const refM = isBoard(S.month) ? ym(new Date()) : S.month;
-  const [yy, mm] = refM.split('-').map(Number), lastDay = new Date(yy, mm, 0).getDate();
-  const ymd = d => refM + '-' + String(d).padStart(2, '0'), dctx = { ymd, lastDay };
+  const mon = isBoard(S.month) ? '' : S.month, inMon = d => Math.min(Number(d) || 0, daysIn(mon)); // danh sách riêng không gắn với tháng nào
   openSheet(`<h3>${id ? 'Sửa khoản chi' : 'Thêm khoản chi'}</h3>
     <div class="field"><label class="lrow">Loại khoản chi <button type="button" data-goto="types">Sửa danh sách</button></label>
       <select id="fType">
@@ -1700,10 +1741,10 @@ function openEdit(id) {
       <input id="fName" value="${custom ? esc(it.name) : ''}" placeholder="Nhập tên khoản" ${custom ? '' : 'hidden'} style="margin-top:8px"></div>
     <div class="field"><label>Số tiền ban đầu (đ)</label><input id="fAmt" class="amt-in" inputmode="numeric" value="${Number(it.amount) ? Number(it.amount).toLocaleString('vi-VN') : ''}" placeholder="${AMT_PH}"><span class="hint">Có chi tiết: các món đã tiêu trong số tiền này</span></div>
     <div class="field"><label>Chi tiết <span style="font-weight:400">(không bắt buộc · chạm ○ khi đã trả)</span></label>
-      <div id="fDts">${(it.details || []).map(x => dtRow(x, dctx)).join('')}</div>
+      <div id="fDts">${(it.details || []).map(x => dtRow(x, mon)).join('')}</div>
       <button type="button" class="addrow" id="fDtAdd">+ Thêm chi tiết</button>
       <div class="dt-sum" id="fDtSum" hidden></div></div>
-    <div class="field"><label>Hạn nộp</label><div class="row2">${dateBox(`id="fDue" min="${ymd(1)}" max="${ymd(lastDay)}"`, it.due ? ymd(Math.min(Number(it.due), lastDay)) : '')}<button id="fDueClr" type="button">Bỏ hạn</button></div><span class="hint">Lặp lại ngày này khi sao chép sang tháng sau</span></div>
+    <div class="field"><label>Hạn nộp</label>${dayBox(inMon(it.due), { id: 'fDue', mon })}<span class="hint">Lặp lại ngày này khi sao chép sang tháng sau</span></div>
     <div class="field"><label>Trạng thái</label><div class="chips">${Object.entries(STATUS).map(([k, v]) => `<button data-st="${k}" class="${v.cls} ${k === st ? 'on' : ''}">${v.label}</button>`).join('')}</div><span class="hint">Có chi tiết: đã chi / chưa chi tính theo dấu tích từng dòng. Chọn Hoãn để loại cả khoản khỏi dự kiến.</span></div>
     <div class="field"><label>Ghi chú</label><textarea id="fNote" rows="2" placeholder="Không bắt buộc">${esc(it.note)}</textarea></div>
     ${id ? `<div class="lbl" style="margin:-4px 0 14px">Sửa lần cuối bởi ${esc(it.updatedBy || '—')}${it.updatedAt ? ' · ' + ago(it.updatedAt) : ''}</div>` : ''}
@@ -1714,7 +1755,7 @@ function openEdit(id) {
   const dts = $('#fDts');
   const readDts = () => [...dts.querySelectorAll('.dtw')].map(r => ({
     name: r.querySelector('.nm').value.trim(), amount: parseAmt(r.querySelector('.amt').value), paid: r.querySelector('.pd').classList.contains('on'),
-    note: r.querySelector('.dnote').value.trim(), due: r.querySelector('.ddate').value ? Number(r.querySelector('.ddate').value.slice(8)) : '',
+    note: r.querySelector('.dnote').value.trim(), due: Number(r.querySelector('.dp').value) || '',
   }));
   const showSum = () => {
     const list = readDts().filter(x => x.name || x.amount);
@@ -1738,7 +1779,7 @@ function openEdit(id) {
     if (pd) { pd.classList.toggle('on'); pd.closest('.dtw').classList.toggle('paid', pd.classList.contains('on')); }
     showSum();
   };
-  $('#fDtAdd').onclick = () => { dts.insertAdjacentHTML('beforeend', dtRow({}, dctx)); dts.lastElementChild.querySelector('.nm').focus(); };
+  $('#fDtAdd').onclick = () => { dts.insertAdjacentHTML('beforeend', dtRow({}, mon)); dts.lastElementChild.querySelector('.nm').focus(); };
   showSum();
   $('#sheet').querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
     st = b.dataset.st; $('#sheet').querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', x === b));
@@ -1751,9 +1792,8 @@ function openEdit(id) {
     const tp = types[v];
     if (tp.amount) amt.value = Number(tp.amount).toLocaleString('vi-VN');
     showSum();
-    if (tp.due) setDate($('#fDue'), ymd(Math.min(Number(tp.due), lastDay)));
+    if (tp.due) setDay($('#fDue'), inMon(tp.due));
   };
-  $('#fDueClr').onclick = () => setDate($('#fDue'), '');
   $('#fCancel') && ($('#fCancel').onclick = closeSheet);
   $('#fDel') && ($('#fDel').onclick = () => {
     if (!confirm(`Xoá "${it.name}"?`)) return;
@@ -1765,7 +1805,7 @@ function openEdit(id) {
     if (tv === '') return toast('Chọn loại khoản chi', true);
     const name = tv === 'other' ? $('#fName').value.trim() : types[tv].name;
     if (!name) return toast('Nhập tên khoản', true);
-    const due = $('#fDue').value ? Number($('#fDue').value.slice(8)) : '';
+    const due = Number($('#fDue').value) || '';
     const details = readDts().filter(x => x.name || x.amount || x.note);
     if (details.some(x => !x.name)) return toast('Nhập tên cho dòng chi tiết', true);
     if (dtSum({ details }) > 0 && st !== 'skip') st = details.some(d => Number(d.amount) > 0 && !d.paid) ? 'none' : 'paid';
@@ -1793,6 +1833,8 @@ if (window.visualViewport) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (b.matches('.dp')) return toggleCal(b);
+  if ('day' in d) return pickDay(d.day);
   if ('close' in d) { if (S.user) closeSheet(); return; }
   // Tháng đã qua đang khoá: chặn mọi thao tác sửa
   if (locked() && (d.edit || d.cycle || d.copy || 'add' in d || 'template' in d || 'income' in d || d.req || d.reqok || d.reqno || d.reqcopy || 'reqadd' in d))
@@ -1803,7 +1845,7 @@ document.addEventListener('click', e => {
   if ('rename' in d) return openMonthName();
   if ('newboard' in d) return openNewBoard();
   if ((d.tab || d.goto) && (d.tab || d.goto) !== 'types' && !leaveTypes()) return;
-  if (d.tab) { S.tab = d.tab; LS.set('ct_tab', d.tab); render(); scrollTo({ top: 0 }); }
+  if (d.tab) { closeCal(); S.tab = d.tab; LS.set('ct_tab', d.tab); render(); scrollTo({ top: 0 }); }
   else if (d.goto) { if (sheetOpen) closeSheet(); S.tab = d.goto; LS.set('ct_tab', d.goto); render(); scrollTo({ top: 0 }); }
   else if (d.m) switchMonth(d.m);
   else if (d.y) switchMonth(pickMonthOfYear(d.y));
