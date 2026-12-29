@@ -8,6 +8,7 @@ Mở `index.html` khi chưa cấu hình `API_URL` = **chế độ demo** (lưu t
 ```
 index.html  ──fetch──▶  Apps Script Web App (/exec)  ──▶  Google Sheet
 (GitHub Pages)          kiểm tra PIN                      tab Items · Income · Types · Months
+                                                          Requests · Settings · Advice
 ```
 
 ## 1. Tạo DB + backend (Google Sheet + Apps Script)
@@ -23,7 +24,7 @@ index.html  ──fetch──▶  Apps Script Web App (/exec)  ──▶  Google
    (cảnh báo này bình thường vì script do chính bạn viết).
 6. Copy **Web app URL** (đuôi `/exec`).
 
-Script tự tạo 4 tab ở lần gọi đầu tiên (hoặc chọn hàm `setup` rồi bấm ▶ Run):
+Script tự tạo các tab này khi cần tới (hoặc chọn hàm `setup` rồi bấm ▶ Run để tạo hết một lần):
 
 | Tab | Cột | Ý nghĩa |
 |---|---|---|
@@ -31,6 +32,9 @@ Script tự tạo 4 tab ở lần gọi đầu tiên (hoặc chọn hàm `setup`
 | `Income` | month, name, amount, updatedAt, updatedBy, day | Các khoản thu theo tháng. `day`: ngày nhận (trống = tiền có sẵn) |
 | `Types` | order, name, amount, due, updatedAt, updatedBy | Loại khoản chi: dropdown khi thêm khoản + dùng cho "Tạo từ mẫu" |
 | `Months` | month, name, updatedAt, updatedBy | Tên riêng của tháng (VD "Tháng cưới") và tên danh sách riêng (khoá `c-xxxx`) |
+| `Requests` | id, month, name, amount, due, note, target, targetName, status, by, reason, … | Đề xuất chi. `status`: `pending` / `approved` / `rejected` |
+| `Settings` | key, value, updatedAt, updatedBy | Cài đặt tab Để dành: `goal` (% thu nhập), `fund` (tiền đang có trong quỹ dự phòng), `save:<tên khoản>` = 1 (để dành) / 0 (chi) |
+| `Advice` | month, text, updatedAt, updatedBy | Góp ý của AI do người dùng dán vào, mỗi tháng một ô |
 
 > Không lưu lịch sử thay đổi (cho nhẹ). Sheet cũ còn tab `History` thì có thể xoá tay.
 
@@ -76,7 +80,8 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 - **Danh sách riêng** (thanh dưới thanh tháng, nút *+ Danh sách*): danh sách không theo tháng, VD "Mặc định" làm ngân sách chuẩn
   → tháng mới trống có nút *Sao chép từ Mặc định*. Đổi tên / xoá: mở danh sách rồi chạm lại vào tên nó (có ✏️); trước khi xoá app hỏi lại.
 - **Tháng đã qua bị khoá** (chỉ xem): bấm *Mở khoá để sửa* khi cần sửa.
-- **Tổng quan**: còn dư/thiếu của tháng, các khoản còn phải trả, thay đổi gần đây.
+- **Tổng quan**: còn dư/thiếu của tháng, kết quả để dành, các khoản còn phải trả; tới hạn mà tiền chưa về đủ thì báo rõ ngày nào thiếu bao nhiêu
+  (tính theo *ngày nhận* của khoản thu và hạn nộp; tiền đang có sẵn thì thêm khoản thu "Số dư đầu tháng", để trống ngày).
 - **Loại chi** (tab riêng ở thanh dưới): định nghĩa danh sách loại = tên + số tiền + hạn mặc định.
   Khi thêm khoản, chọn loại trong **dropdown** → tự điền tiền/hạn; khoản phát sinh chọn **Khác (tự nhập)**.
 - **Chi tiết trong khoản** (VD Vợ sinh hoạt 1tr → Điện thoại 200k, Quần áo 300k): số tiền của khoản là ngân sách,
@@ -89,9 +94,16 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
   Từ chối được kèm lý do (không bắt buộc). Chờ duyệt: cả hai người sửa được, chỉ người tạo xoá được. Bị từ chối: khoá, muốn xin lại thì *tạo đề xuất mới*
   (có nút điền sẵn từ đơn cũ). Đã duyệt: khoá, muốn đổi thì sửa trong Khoản chi. Đơn chờ duyệt **chuyển được sang tháng tới**
   (hoặc về lại tháng này), cả hai người đều chuyển được. **Hết tháng: đề xuất của tháng đó khoá**, đơn còn chờ duyệt chỉ chuyển được sang tháng này. Đề xuất chờ duyệt chưa tính vào tổng chi; số đơn chờ bạn duyệt hiện ở thanh dưới.
-- **Dòng tiền**: tiền vào (theo *ngày nhận* của khoản thu) và tiền ra (theo hạn nộp) xếp theo ngày, số dư sau mỗi mốc;
-  phần tiền **để không ≥ 14 ngày** tính từ ngày nhận tới ngày phải trả (có thể đầu tư tạm); báo rõ ngày nào thiếu tiền.
-  Thêm khoản thu "Số dư đầu tháng" (để trống ngày) để tính cả tiền đang có trong tài khoản.
+- **Để dành**: chấm mỗi tháng **Đạt / Gần đạt / Không đạt**. Để dành = thu nhập − chi thật; mua vàng, gửi ngân hàng là để dành chứ không phải chi,
+  khoản thu có chữ "số dư" (VD "Số dư đầu tháng") không tính là thu nhập.
+  - Đạt: từ 20% thu nhập trở lên. Gần đạt: có dư nhưng chưa tới 20%. Không đạt: không dư đồng nào.
+  - Nên để dành bao nhiêu: ít nhất bằng mục tiêu; tháng dư nhiều thì cất hết, chỉ giữ lại 5% thu nhập phòng phát sinh.
+  - *Đổi mục tiêu, chọn khoản là để dành*: sửa con số 20% và đánh dấu khoản nào là để dành (chưa chọn thì app đoán theo tên: vàng, tiết kiệm, gửi ngân hàng…).
+    Dùng chung cho mọi tháng và cả hai máy.
+  - *Quỹ dự phòng*: nhập số tiền đang có, không tính vàng. Đủ 3 tháng chi rồi hãy mua vàng, mốc tiếp theo là 6 tháng.
+  - *AI góp ý* (không cần API key): bấm *Chép* → dán vào Claude hoặc ChatGPT → chép câu trả lời, bấm *Dán* để cả hai cùng xem.
+    App không tự gửi gì đi; prompt chỉ có tên khoản và số tiền, không có ghi chú hay PIN.
+  - Sang tháng mới, tab có **chấm đỏ** nhắc xem kết quả tháng trước và hỏi AI cho tháng mới.
 - Chỉ mở được **tới tháng kế tiếp** (đang tháng 12 thì có Tháng 1 năm sau, chưa tạo trước tháng 2, 3…).
 - Tháng mới trống: **Sao chép từ danh sách riêng** (VD Mặc định; giữ hạn nộp + thu nhập, trạng thái reset), **Tạo từ mẫu** hoặc thêm tay. Không sao chép từ tháng trước.
 - **Nhanh dù Apps Script chậm**: dữ liệu lưu sẵn trên máy (mở app là thấy ngay), mọi thao tác hiện ngay và được lưu ở nền

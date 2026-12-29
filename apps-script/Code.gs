@@ -7,6 +7,8 @@
  *                của danh sách lưu như một tháng. Tháng thật (YYYY-MM) không đặt tên riêng.
  * Tab "Requests": đề xuất chi — một người tạo, người kia duyệt. Duyệt xong thêm 1 dòng chi tiết vào khoản đích
  *                (target "i:<id khoản>" hoặc "t:<tên loại chi>" → tự tạo khoản trong tháng nếu chưa có)
+ * Tab "Settings": cài đặt của tab Để dành: goal (% thu nhập), fund (tiền đang có trong quỹ dự phòng), "save:<tên khoản>" = 1 / 0 (là để dành / là chi)
+ * Tab "Advice" : góp ý của AI, mỗi tháng một ô, người dùng dán vào từ app
  *
  * Triển khai: Extensions → Apps Script → dán file này → Deploy → New deployment → Web app
  *   Execute as: Me · Who has access: Anyone
@@ -20,6 +22,8 @@ const INC_H = ['month', 'name', 'amount', 'updatedAt', 'updatedBy', 'day'];
 const TYPE_H = ['order', 'name', 'amount', 'due', 'updatedAt', 'updatedBy'];
 const MONTH_H = ['month', 'name', 'updatedAt', 'updatedBy'];
 const REQ_H = ['id', 'month', 'name', 'amount', 'due', 'note', 'target', 'targetName', 'status', 'by', 'reason', 'createdAt', 'updatedAt', 'updatedBy', 'itemId'];
+const CFG_H = ['key', 'value', 'updatedAt', 'updatedBy'];
+const ADV_H = ['month', 'text', 'updatedAt', 'updatedBy'];
 const MAX_FAILS = 10, LOCK_SEC = 900;
 
 // doGet/doPost chỉ chạy khi có request tới URL /exec. Bấm ▶ Run trong editor thì e = undefined.
@@ -40,9 +44,11 @@ function setup() {
   sheet_('Types', TYPE_H);
   sheet_('Months', MONTH_H);
   sheet_('Requests', REQ_H);
+  sheet_('Settings', CFG_H);
+  sheet_('Advice', ADV_H);
   bump_();
   const pin = PropertiesService.getScriptProperties().getProperty('PIN');
-  Logger.log(pin ? '✅ Đã tạo tab Items/Income/Types/Months/Requests. PIN đã đặt (' + pin.length + ' ký tự).'
+  Logger.log(pin ? '✅ Đã tạo tab Items/Income/Types/Months/Requests/Settings/Advice. PIN đã đặt (' + pin.length + ' ký tự).'
                  : '⚠️ Đã tạo tab, nhưng CHƯA đặt PIN: Project Settings → Script properties → thêm PIN.');
 }
 
@@ -81,6 +87,8 @@ function handle_(p) {
         case 'reqReject': reqReject_(p.id, p.reason, user); break;
         case 'reqApprove': reqApprove_(p.id, user); break;
         case 'reqMove': reqMove_(p.id, p.to, user); break;
+        case 'setCfg': setCfg_(p.cfg, user); break;
+        case 'setAdvice': setAdvice_(p.month, p.text, user); break;
         default: return out_({ ok: false, error: 'Unknown action' });
       }
       bump_(); // dữ liệu vừa đổi → bỏ bộ nhớ đệm cũ
@@ -103,7 +111,7 @@ function bump_() {
   return v;
 }
 function cachedList_(month) {
-  const c = CacheService.getScriptCache(), ver = c.get('ver') || bump_(), key = 'list:' + ver + ':' + month;
+  const c = CacheService.getScriptCache(), ver = c.get('ver') || bump_(), key = 'list2:' + ver + ':' + month;
   const hit = c.get(key);
   if (hit) return JSON.parse(hit);
   const data = list_(month), str = JSON.stringify(data);
@@ -203,6 +211,9 @@ function list_(month) {
     items: items.filter(r => String(r.month) === month).map(clean_).sort((a, b) => a.order - b.order),
     requests: rows_(sheet_('Requests', REQ_H), REQ_H).filter(r => String(r.month) === month).map(cleanReq_)
       .sort((a, b) => a.createdAt < b.createdAt ? -1 : 1),
+    cfg: cfg_(),
+    advice: advice_(month),
+    hist: hist_(items, inc, month),
   };
 }
 
@@ -306,6 +317,65 @@ function deleteBoard_(month) {
     rows_(s, h).filter(r => String(r.month) === month).map(r => r._row)
       .sort((a, b) => b - a).forEach(r => s.deleteRow(r));
   });
+}
+
+/* ============ Để dành ============
+ * App tự tính và chấm đạt / không đạt; ở đây chỉ lưu cài đặt, góp ý của AI và gom số các tháng trước.
+ */
+// Đọc tab có thể chưa có (chỉ tạo khi ghi lần đầu)
+function read_(name, headers) {
+  const s = SpreadsheetApp.getActive().getSheetByName(name);
+  return s ? rows_(s, headers) : [];
+}
+// Ghi đè dòng có khoá (cột đầu) trùng, chưa có thì thêm dòng
+function upsert_(name, headers, rows) {
+  const s = sheet_(name, headers), all = rows_(s, headers), add = [];
+  rows.forEach(row => {
+    const cur = all.find(r => String(r[headers[0]]) === row[0]);
+    if (cur) s.getRange(cur._row, 1, 1, headers.length).setNumberFormat('@').setValues([row.map(String)]);
+    else add.push(row);
+  });
+  append_(s, add);
+}
+function cfg_() {
+  const o = { save: {} };
+  read_('Settings', CFG_H).forEach(r => {
+    const k = String(r.key), v = Number(r.value) || 0;
+    if (k.indexOf('save:') === 0) o.save[k.slice(5)] = v ? 1 : 0;
+    else if (k === 'goal') o.goal = v;
+    else if (k === 'fund') { o.fund = v; o.fundAt = String(r.updatedAt); }
+  });
+  return o;
+}
+function setCfg_(cfg, user) {
+  const now = new Date().toISOString();
+  upsert_('Settings', CFG_H, Object.keys(cfg || {}).map(k => {
+    if (!/^(goal|fund|save:[\s\S]+)$/.test(k)) throw new Error('Cài đặt không hợp lệ');
+    return [k, Number(cfg[k]) || 0, now, user];
+  }));
+}
+function advice_(month) {
+  const r = read_('Advice', ADV_H).find(x => String(x.month) === String(month));
+  return r && String(r.text) ? { text: String(r.text), by: String(r.updatedBy), at: String(r.updatedAt) } : null;
+}
+// Bỏ dấu "=" ở đầu để Sheets không hiểu nhầm thành công thức
+function setAdvice_(month, text, user) {
+  if (!/^\d{4}-\d{2}$/.test(String(month))) throw new Error('Góp ý chỉ lưu theo tháng');
+  upsert_('Advice', ADV_H, [[String(month), String(text || '').replace(/^[=\s]+/, '').slice(0, 5000), new Date().toISOString(), user]]);
+}
+// 5 tháng gần nhất trước tháng đang xem: khoản thu [tên, tiền], khoản chi [tên, tiền, còn chưa trả], bỏ khoản Hoãn.
+// Số tiền tính như amtOf / remainOf trong index.html
+function hist_(items, inc, month) {
+  if (/^c-/.test(String(month))) return [];
+  const ms = Array.from(new Set(items.concat(inc).map(r => String(r.month)))).filter(m => /^\d{4}-\d{2}$/.test(m) && m < month).sort().slice(-5);
+  return ms.map(m => ({
+    m: m,
+    inc: inc.filter(r => String(r.month) === m).map(r => [String(r.name), Number(r.amount) || 0]),
+    items: items.filter(r => String(r.month) === m && String(r.status) !== 'skip').map(clean_).sort((a, b) => a.order - b.order).map(i => {
+      const sum = f => i.details.reduce((n, d) => f(d) ? n + d.amount : n, 0), all = sum(() => true), amt = Math.max(i.amount, all);
+      return [i.name, amt, all > 0 ? amt - sum(d => d.paid) : i.status === 'paid' ? 0 : amt];
+    }),
+  }));
 }
 
 /* ============ Đề xuất chi ============
