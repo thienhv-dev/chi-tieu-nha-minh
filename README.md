@@ -69,11 +69,12 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 ## Dùng
 
 - Lần đầu chọn **Chồng/Vợ** và nhập PIN (lưu trên máy).
-- **Nhập tiền nhanh**: gõ `2tr5`, `500k`, `1.2tr` (tự đổi thành số khi rời ô).
+- **Nhập tiền nhanh**: gõ `2tr5`, `500k`, `1.2tr` (tự đổi thành số khi rời ô). Dùng trên máy tính; bàn phím số của điện thoại không có chữ.
+- **Nút +** ở cuối thanh dưới: thêm khoản chi; đang ở *Đề xuất* thì tạo đề xuất, ở *Loại chi* thì thêm loại.
 - Chạm nút trạng thái để đổi nhanh → có **Hoàn tác** trong 5 giây nếu lỡ tay.
-- **Chọn tháng**: hàng năm (2026 · 2027) → hàng tháng của năm đó ("Tháng N"). Tháng không đặt tên riêng; chỉ *danh sách riêng* đổi tên được (✏️ cạnh tên).
+- **Chọn tháng**: hàng năm (2026 · 2027) → hàng tháng của năm đó ("Tháng N"). Tháng không đặt tên riêng; chỉ *danh sách riêng* đổi tên được.
 - **Danh sách riêng** (thanh dưới thanh tháng, nút *+ Danh sách*): danh sách không theo tháng, VD "Mặc định" làm ngân sách chuẩn
-  → tháng mới trống có nút *Sao chép từ Mặc định*. Đổi tên / xoá danh sách bằng nút ✏️.
+  → tháng mới trống có nút *Sao chép từ Mặc định*. Đổi tên / xoá: mở danh sách rồi chạm lại vào tên nó (có ✏️); trước khi xoá app hỏi lại.
 - **Tháng đã qua bị khoá** (chỉ xem): bấm *Mở khoá để sửa* khi cần sửa.
 - **Tổng quan**: còn dư/thiếu của tháng, các khoản còn phải trả, thay đổi gần đây.
 - **Loại chi** (tab riêng ở thanh dưới): định nghĩa danh sách loại = tên + số tiền + hạn mặc định.
@@ -93,7 +94,7 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 - Chỉ mở được **tới tháng kế tiếp** (đang tháng 12 thì có Tháng 1 năm sau, chưa tạo trước tháng 2, 3…).
 - Tháng mới trống: **Sao chép từ danh sách riêng** (VD Mặc định; giữ hạn nộp + thu nhập, trạng thái reset), **Tạo từ mẫu** hoặc thêm tay. Không sao chép từ tháng trước.
 - **Nhanh dù Apps Script chậm**: dữ liệu lưu sẵn trên máy (mở app là thấy ngay), mọi thao tác hiện ngay và được lưu ở nền
-  theo thứ tự (chấm *Đang lưu… / ✓ Đã lưu / ⚠ Chưa lưu được / Ngoại tuyến* cạnh tên tháng; thay đổi chờ lưu được giữ cả khi tắt app).
+  theo thứ tự (*Đang lưu… / ✓ Đã lưu* hiện cạnh tên tháng, *⚠ Chưa lưu được / Ngoại tuyến* nổi trên thanh dưới; thay đổi chờ lưu được giữ cả khi tắt app).
 - App tự làm mới mỗi 20 giây và khi mở lại tab. Backend đệm kết quả 10 phút: **sửa tay trong Sheet** thì app thấy sau tối đa 10 phút
   (muốn ngay: chạy hàm `setup` trong Apps Script).
 
