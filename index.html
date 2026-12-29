@@ -530,6 +530,7 @@ const CONFIG = {
 };
 
 // [tên, số tiền, hạn nộp (ngày trong tháng, '' = không có)]
+// Số tiền chỉ để xem thử ở chế độ demo. Repo này công khai: đừng ghi số thật vào đây, lưu ở tab Loại chi (nằm trong Sheet).
 const TEMPLATE = [
   ['Tiền Nhà', 2000000, 5], ['Tiền ăn sinh hoạt chung', 2000000, 1], ['Vợ sinh hoạt', 1000000, 1],
   ['Chồng sinh hoạt', 1000000, 1], ['Con sinh hoạt', 1500000, 5], ['Trả thẻ tín dụng', 500000, 15],
@@ -1775,9 +1776,9 @@ document.addEventListener('focusout', e => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-// Danh sách loại: lấy từ Sheet; chưa có thì dùng TEMPLATE làm mặc định
+// Danh sách loại: lấy từ Sheet; chưa có thì mượn tên và hạn của TEMPLATE, để trống số tiền (số trong đó là số giả)
 function typesList() {
-  return S.types.length ? S.types : TEMPLATE.map(([name, amount, due]) => ({ name, amount, due }));
+  return S.types.length ? S.types : TEMPLATE.map(([name, , due]) => ({ name, amount: 0, due }));
 }
 
 // Đang sửa dở danh sách loại (chưa bấm Lưu) → không vẽ lại khi app tự làm mới, hỏi trước khi rời tab
