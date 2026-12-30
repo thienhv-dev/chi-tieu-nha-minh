@@ -80,7 +80,7 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 - **Danh sách riêng** (thanh dưới thanh tháng, nút *+ Danh sách*): danh sách không theo tháng, VD "Mặc định" làm ngân sách chuẩn
   → tháng mới trống có nút *Sao chép từ Mặc định*. Đổi tên / xoá: mở danh sách rồi chạm lại vào tên nó (có ✏️); trước khi xoá app hỏi lại.
 - **Tháng đã qua bị khoá** (chỉ xem): bấm *Mở khoá để sửa* khi cần sửa.
-- **Tổng quan**: còn dư/thiếu của tháng, kết quả để dành, các khoản còn phải trả; tới hạn mà tiền chưa về đủ thì báo rõ ngày nào thiếu bao nhiêu
+- **Tổng quan**: trả hết các khoản thì còn dư/thiếu bao nhiêu, khoản nào cần trả trước (chạm vòng tròn để đánh dấu đã trả), tiền đi đâu nhiều nhất và tăng/giảm so với tháng trước; tới hạn mà tiền chưa về đủ thì báo rõ ngày nào thiếu bao nhiêu
   (tính theo *ngày nhận* của khoản thu và hạn nộp; tiền đang có sẵn thì thêm khoản thu "Số dư đầu tháng", để trống ngày).
 - **Loại chi** (mở bằng nút *Loại chi* trong tab Khoản chi): định nghĩa danh sách loại = tên + số tiền + hạn mặc định.
   Khi thêm khoản, chọn loại trong **dropdown** → tự điền tiền/hạn; khoản phát sinh chọn **Khác (tự nhập)**.

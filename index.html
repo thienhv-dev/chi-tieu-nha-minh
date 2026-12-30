@@ -323,6 +323,44 @@ input,textarea{font:inherit;color:var(--ink)}
 .empty .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 @media(max-width:480px){.empty .btns{flex-direction:column}}
 
+/* Tổng quan */
+.hero{background:var(--blue);color:var(--on-accent);border:0}
+.hero.neg{background:var(--pink)}
+.hero .lbl{color:inherit;font-size:14.5px;font-weight:600}
+.hero .big{font-size:clamp(32px,10.4vw,42px);margin:4px 0 18px;white-space:nowrap}
+.hb{display:flex;gap:2px;height:12px;border-radius:12px;overflow:hidden;position:relative}
+.hb::before{content:'';position:absolute;inset:0;background:currentColor;opacity:.2}
+.hb i,.h3c i{background:currentColor}
+.hb i{position:relative;flex:none;max-width:100%}
+.hero i.u{opacity:.5}
+.h3c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.h3c>*{min-height:44px;text-align:left}
+.h3c span{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.h3c i{width:9px;height:9px;border-radius:50%;flex:none}
+.h3c svg{width:13px;height:13px}
+.h3c b{display:block;font-size:18px;font-weight:700;margin-top:2px;white-space:nowrap}
+.hero .h3c+.lbl{margin-top:10px;font-weight:500;font-size:13px}
+.hero .sv-line{position:relative;border-top:0;margin-top:14px;padding-top:14px}
+.hero .sv-line::before{content:'';position:absolute;left:0;right:0;top:0;height:1px;background:currentColor;opacity:.25}
+.tick{flex:none;width:44px;height:44px;margin:0 -4px 0 -8px;display:grid;place-items:center}
+.tick i{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:700;color:transparent}
+.tick:active{opacity:1}
+.tick:active i{background:var(--green);border-color:var(--green);color:#fff}
+.pay{flex:none;min-height:44px;padding:0 14px;border-radius:999px;background:var(--blue-t);color:var(--blue);font-size:13.5px;font-weight:700;white-space:nowrap}
+.all-paid{display:flex;align-items:center;gap:14px}
+.all-paid .ok{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--green-t);color:var(--green);font-size:20px;font-weight:700;flex:none}
+.lbl + .due{border-top:0}
+.cmp{margin:-4px 0 6px;font-size:14px;color:var(--muted)}
+.up{color:var(--orange)}.down{color:var(--green)}
+.sp{display:block;width:100%;min-height:44px;padding:8px 0;text-align:left}
+.sp .r{display:flex;align-items:baseline;gap:8px}
+.sp .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp em{font-style:normal;font-size:12.5px;font-weight:600;white-space:nowrap}
+.sp b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sp .tr{display:block;height:8px;margin-top:6px;border-radius:8px;background:var(--gray-t);overflow:hidden}
+.sp .tr i{display:block;height:100%;border-radius:8px;background:var(--blue)}
+@media(min-width:860px){#tab-overview .hero{grid-column:1/-1}}
+
 /* tabbar */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;height:var(--nav);
   padding:5px max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:var(--card);
@@ -1049,49 +1087,63 @@ function renderOverview() {
   const el = $('#tab-overview');
   const t = totals();
   if (!ownItems().length) { el.innerHTML = `<div class="grid">${monthCard(t)}${reqOverview()}</div>` + emptyState(); return; }
-  el.innerHTML = `<div class="grid">${monthCard(t)}${reqOverview()}${dueCard(t)}</div>`;
+  el.innerHTML = `<div class="grid">${monthCard(t)}${reqOverview()}${dueCard(t)}${spendCard(t)}</div>`;
 }
 
-// 1) Tháng này dư hay thiếu, đã trả được bao nhiêu
+// 1) Trả hết mọi khoản thì còn dư hay thiếu. Cả thanh = tiền thu (chi vượt thu thì = tiền chi)
 function monthCard(t) {
   const inc = S.income.reduce((s, x) => s + (Number(x.amount) || 0), 0), has = S.income.length > 0;
-  const left = inc - t.active, sv = isBoard(S.month) ? { rank: '', put: [] } : savingNow();
-  const seg = (v, c) => v && t.all ? `<i style="width:${v / t.all * 100}%;background:${c}"></i>` : '';
-  return `<div class="card c-blue month-summary">
-    <div class="ct"><span class="ic">${ICON.wallet}</span><h3>${esc(mTitle(S.month))}</h3>
-      ${ownItems().length ? `<span class="badge ${t.none ? 's-none' : 's-paid'}">${t.none ? t.n.none + ' khoản chờ' : '✓ Xong tháng'}</span>` : ''}</div>
-    ${has ? `<div class="lbl">${left >= 0 ? 'Dư sau dự kiến chi' : 'Chi vượt thu nhập'}</div>
-      <div class="big ${left < 0 ? 'neg' : ''}">${left < 0 ? '−' : ''}${bigNum(Math.abs(left))}</div>
-      <div class="tiles">
-        <button class="tile" data-income aria-label="Sửa thu nhập"><span class="lbl">Thu ${ICON.edit}</span><b>${cstr(inc)}</b>
-          ${S.income.filter(x => Number(x.amount)).map(x => `<small class="inc-l"><span>${esc(x.name)}</span><span>${cstr(x.amount)}</span></small>`).join('') || '<small>Chưa có khoản thu</small>'}</button>
-        <div class="tile"><span class="lbl">Chi</span><b>${cstr(t.active)}</b><small>${inc ? Math.round(t.active / inc * 100) + '% thu nhập' : '—'}</small>
-          ${sv.put.length ? `<small class="inc-l"><span>Chi thật</span><span>${cstr(sv.chi)}</span></small>` : ''}</div>
-      </div>`
-    : `<div class="lbl">Tổng chi</div><div class="big">${bigNum(t.active)}</div>
-      <div class="inc-empty" style="margin-bottom:14px"><span class="lbl">Chưa nhập thu nhập để tính còn dư</span><button class="btn sm" data-income>Nhập thu nhập</button></div>`}
-    ${t.all ? `<div class="split">${seg(t.paid, 'var(--green)')}${seg(t.none, 'var(--line)')}${seg(t.skip, 'var(--orange)')}</div>
-    <div class="lg">
-      <span><i style="background:var(--green)"></i>Đã trả <b>${cstr(t.paid)}</b></span>
-      <span><i style="background:var(--line)"></i>Chưa trả <b>${cstr(t.none)}</b></span>
-      ${t.skip ? `<span><i style="background:var(--orange)"></i>Hoãn <b>${cstr(t.skip)}</b></span>` : ''}
-    </div>` : ''}
+  const left = inc - t.active, sv = isBoard(S.month) ? { rank: '' } : savingNow(), base = Math.max(inc, t.active) || 1;
+  const label = !has ? 'Tổng chi' : !t.active ? 'Tiền thu tháng này' : left < 0 ? 'Chi vượt tiền thu' : t.none ? 'Trả hết các khoản, còn dư' : 'Đã trả hết, còn dư';
+  return `<div class="card hero month-summary ${has && left < 0 ? 'neg' : ''}">
+    <div class="lbl">${label}</div>
+    <div class="big">${vnd(has ? Math.abs(left) : t.active)}</div>
+    ${t.active ? `<div class="hb"><i style="width:${t.paid / base * 100}%"></i><i class="u" style="width:${t.none / base * 100}%"></i></div>` : ''}
+    <div class="h3c">
+      <button data-income aria-label="${has ? 'Sửa' : 'Nhập'} thu nhập"><span>Thu ${ICON.edit}</span><b>${has ? cstr(inc) : 'Nhập'}</b></button>
+      <div><span><i></i>Đã trả</span><b>${cstr(t.paid)}</b></div>
+      <div><span><i class="u"></i>Chưa trả</span><b>${cstr(t.none)}</b></div>
+    </div>
+    ${t.skip ? `<div class="lbl">Hoãn ${cstr(t.skip)}, không tính vào chi</div>` : ''}
     ${sv.rank ? verdictLine(sv, 'data-goto="save"') : ''}
   </div>`;
 }
 
-// 3) Còn khoản nào chưa trả
+// 2) Cần trả gì: có hạn xếp trước (gần nhất lên đầu), còn lại theo số tiền
+function dueWhen(i) {
+  const d = dueInfo(i); if (!d) return '';
+  const t = isBoard(S.month) ? 'Hạn ' + d.label : d.left < 0 ? (isPast(S.month) ? 'Hạn ' + d.label : `Trễ ${-d.left} ngày`) : d.left === 0 ? 'Hôm nay' : d.left === 1 ? 'Ngày mai' : d.left <= 7 ? `Còn ${d.left} ngày` : 'Hạn ' + d.label;
+  return `<span class="due-tag ${d.late ? 'late' : d.soon ? 'soon' : ''}">${t}</span>`;
+}
 function dueCard(t) {
-  // Có hạn nộp xếp trước (gần nhất lên đầu), còn lại theo số tiền
-  const due = S.items.filter(i => remainOf(i) > 0).sort((a, b) => (effDue(a) || 99) - (effDue(b) || 99) || remainOf(b) - remainOf(a)), show = due.slice(0, 5);
-  return `<div class="card c-pink">
-    <div class="ct"><span class="ic">${ICON.clock}</span><h3>Còn phải trả${due.length ? ` <small class="cnt">${due.length}</small>` : ''}</h3><button class="right" data-goto="items">Xem tất cả</button></div>
+  const due = S.items.filter(i => remainOf(i) > 0).sort((a, b) => (effDue(a) || 99) - (effDue(b) || 99) || remainOf(b) - remainOf(a)), show = due.slice(0, 4);
+  if (!due.length) return `<div class="card all-paid"><span class="ok">✓</span><div><b>Đã trả hết</b><div class="lbl">Không còn khoản nào phải trả</div></div></div>`;
+  return `<div class="card">
+    <div class="ct"><h3>Cần trả <small class="cnt">${due.length}</small></h3><span class="right">${cstr(t.none)}</span></div>
     ${shortBox()}
-    ${due.length ? show.map(i => `<div class="due">
-        <button class="nm" data-edit="${i.id}"><span class="t">${esc(i.name)}</span><span class="m"><b>${vnd(remainOf(i))}</b>${dueTag(i)}</span></button>
-        <button class="pill ${stOf(i).cls}" data-cycle="${i.id}">${stOf(i).label}</button></div>`).join('')
-      + (due.length > show.length ? `<button class="more" data-goto="items">+ ${due.length - show.length} khoản khác</button>` : '')
-    : '<div class="lbl">✓ Đã trả hết các khoản tháng này</div>'}
+    ${locked() || !show.some(i => !hasDetails(i)) ? '' : '<div class="lbl" style="margin:-6px 0 4px">Trả xong khoản nào thì chạm vòng tròn</div>'}
+    ${show.map(i => `<div class="due">
+        ${hasDetails(i) ? '' : `<button class="tick" data-cycle="${i.id}" aria-label="Đánh dấu đã trả ${esc(i.name)}"><i>✓</i></button>`}
+        <button class="nm" data-edit="${i.id}"><span class="t">${esc(i.name)}</span><span class="m"><b>${vnd(remainOf(i))}</b>${dueWhen(i)}</span></button>
+        ${hasDetails(i) ? `<button class="pay" data-edit="${i.id}">Chi tiết</button>` : ''}</div>`).join('')}
+    ${due.length > show.length ? `<button class="more" data-goto="items">Xem ${due.length - show.length} khoản nữa</button>` : ''}
+  </div>`;
+}
+
+// 3) Tiền đi đâu nhiều nhất, tăng giảm so với tháng trước (khớp theo tên khoản)
+function spendCard(t) {
+  const list = S.items.filter(i => i.status !== 'skip' && amtOf(i) > 0).sort((a, b) => amtOf(b) - amtOf(a)), show = list.slice(0, 5), max = show.length ? amtOf(show[0]) : 0;
+  if (!list.length) return '';
+  const prev = isBoard(S.month) ? null : (S.hist || []).find(h => h.m === addMonth(S.month, -1)), old = prev && prev.items.length ? prev.items : null;
+  const was = n => old.filter(x => x[0] === n).reduce((s, x) => s + x[1], 0), now = n => list.filter(i => i.name === n).reduce((s, i) => s + amtOf(i), 0);
+  const diff = n => { const d = old && was(n) ? now(n) - was(n) : 0; return d ? `<em class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲' : '▼'} ${cstr(Math.abs(d))}</em>` : ''; };
+  const all = old ? t.active - old.reduce((s, x) => s + x[1], 0) : 0, rest = list.slice(5), pm = old && mShort(prev.m).toLowerCase();
+  return `<div class="card">
+    <div class="ct"><h3>Tiền đi đâu</h3><span class="right">${cstr(t.active)}</span></div>
+    ${old ? `<div class="cmp">${all ? `Chi <b class="${all > 0 ? 'up' : 'down'}">${all > 0 ? 'nhiều hơn' : 'ít hơn'} ${cstr(Math.abs(all))}</b> so với ${pm}` : `Chi bằng ${pm}`}</div>` : ''}
+    ${show.map(i => `<button class="sp" ${isKid(i) ? 'data-goto="kid"' : `data-edit="${i.id}"`}><span class="r"><span class="n">${esc(i.name)}</span>${diff(i.name)}<b>${cstr(amtOf(i))}</b></span>
+      <span class="tr"><i style="width:${amtOf(i) / max * 100}%"></i></span></button>`).join('')}
+    ${rest.length ? `<button class="more" data-goto="items">${rest.length} khoản khác · ${cstr(rest.reduce((s, i) => s + amtOf(i), 0))}</button>` : ''}
   </div>`;
 }
 
