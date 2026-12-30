@@ -28,7 +28,7 @@ Script tự tạo các tab này khi cần tới (hoặc chọn hàm `setup` rồ
 
 | Tab | Cột | Ý nghĩa |
 |---|---|---|
-| `Items` | id, month, order, name, amount, status, note, updatedAt, updatedBy, due, details | Khoản chi theo tháng. `status`: `none` / `paid` / `skip`. `due`: hạn nộp (ngày trong tháng). `details`: JSON các dòng chi tiết `[{name, amount, paid, note, due}]` |
+| `Items` | id, month, order, name, amount, status, note, updatedAt, updatedBy, due, details | Khoản chi theo tháng. `status`: `none` / `paid` / `skip`. `due`: hạn nộp (ngày trong tháng). `details`: JSON các dòng chi tiết `[{name, amount, paid, note, due}]`. Dòng có id `kid-YYYY-MM` là tiền để dành cho con của tháng đó |
 | `Income` | month, name, amount, updatedAt, updatedBy, day | Các khoản thu theo tháng. `day`: ngày nhận (trống = tiền có sẵn) |
 | `Types` | order, name, amount, due, updatedAt, updatedBy | Loại khoản chi: dropdown khi thêm khoản + dùng cho "Tạo từ mẫu" |
 | `Months` | month, name, updatedAt, updatedBy | Tên riêng của tháng (VD "Tháng cưới") và tên danh sách riêng (khoá `c-xxxx`) |
@@ -74,7 +74,7 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 
 - Lần đầu chọn **Chồng/Vợ** và nhập PIN (lưu trên máy).
 - **Nhập tiền nhanh**: gõ `2tr5`, `500k`, `1.2tr` (tự đổi thành số khi rời ô). Dùng trên máy tính; bàn phím số của điện thoại không có chữ.
-- **Nút +** ở cuối thanh dưới: thêm khoản chi; đang ở *Đề xuất* thì tạo đề xuất, ở *Loại chi* thì thêm loại.
+- **Nút +** ở cuối thanh dưới: thêm khoản chi; đang ở *Đề xuất* thì tạo đề xuất, ở *Cho con* thì nhập tiền tháng này, ở *Loại chi* thì thêm loại.
 - Chạm nút trạng thái để đổi nhanh → có **Hoàn tác** trong 5 giây nếu lỡ tay.
 - **Chọn tháng**: hàng năm (2026 · 2027) → hàng tháng của năm đó ("Tháng N"). Tháng không đặt tên riêng; chỉ *danh sách riêng* đổi tên được.
 - **Danh sách riêng** (thanh dưới thanh tháng, nút *+ Danh sách*): danh sách không theo tháng, VD "Mặc định" làm ngân sách chuẩn
@@ -82,7 +82,7 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
 - **Tháng đã qua bị khoá** (chỉ xem): bấm *Mở khoá để sửa* khi cần sửa.
 - **Tổng quan**: còn dư/thiếu của tháng, kết quả để dành, các khoản còn phải trả; tới hạn mà tiền chưa về đủ thì báo rõ ngày nào thiếu bao nhiêu
   (tính theo *ngày nhận* của khoản thu và hạn nộp; tiền đang có sẵn thì thêm khoản thu "Số dư đầu tháng", để trống ngày).
-- **Loại chi** (tab riêng ở thanh dưới): định nghĩa danh sách loại = tên + số tiền + hạn mặc định.
+- **Loại chi** (mở bằng nút *Loại chi* trong tab Khoản chi): định nghĩa danh sách loại = tên + số tiền + hạn mặc định.
   Khi thêm khoản, chọn loại trong **dropdown** → tự điền tiền/hạn; khoản phát sinh chọn **Khác (tự nhập)**.
 - **Chi tiết trong khoản** (VD Vợ sinh hoạt 1tr → Điện thoại 200k, Quần áo 300k): số tiền của khoản là ngân sách,
   mỗi dòng chi tiết có hạn nộp, ghi chú và đánh dấu đã trả riêng (trong màn sửa khoản, bấm ○ rồi Lưu). Có dòng đã trả → khoản thành **Đang trả**, hiện số còn lại.
@@ -104,6 +104,11 @@ Trên điện thoại: mở link → Chia sẻ → **Thêm vào MH chính** đ�
   - *AI góp ý* (không cần API key): bấm *Chép* → dán vào Claude hoặc ChatGPT → chép câu trả lời, bấm *Dán* để cả hai cùng xem.
     App không tự gửi gì đi; prompt chỉ có tên khoản và số tiền, không có ghi chú hay PIN.
   - Sang tháng mới, tab có **chấm đỏ** nhắc xem kết quả tháng trước và hỏi AI cho tháng mới.
+- **Cho con** (để dành cho con): mỗi tháng nhập một số tiền, app cộng dồn qua mọi năm nên mục này không theo tháng đang chọn.
+  - Nhập xong, tháng đó tự có thêm khoản *Để dành cho con* trong **Khoản chi** (đã trả, có 🔒). Ở đó không sửa hay xoá được, chạm vào là sang mục Cho con.
+    Khoản này tính vào tổng chi của tháng; tab Để dành coi là tiền để dành chứ không phải chi.
+  - Chạm một năm để mở các tháng của năm đó, danh sách dài thì cuộn ngay bên trong. 12 ô nhỏ là 12 tháng, ô đậm là tháng có để dành.
+  - **Chỉ sửa / xoá được tháng hiện tại.** Qua tháng là khoá hẳn (không có nút mở khoá), tháng chưa tới thì chưa nhập được.
 - Chỉ mở được **tới tháng kế tiếp** (đang tháng 12 thì có Tháng 1 năm sau, chưa tạo trước tháng 2, 3…).
 - Tháng mới trống: **Sao chép từ danh sách riêng** (VD Mặc định; giữ hạn nộp + thu nhập, trạng thái reset), **Tạo từ mẫu** hoặc thêm tay. Không sao chép từ tháng trước.
 - **Nhanh dù Apps Script chậm**: dữ liệu lưu sẵn trên máy (mở app là thấy ngay), mọi thao tác hiện ngay và được lưu ở nền

@@ -100,8 +100,8 @@ input,textarea{font:inherit;color:var(--ink)}
 .grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:6px}
 @media(min-width:720px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
-#tab-overview .grid,#tab-save .grid{align-items:start;grid-template-columns:minmax(0,1fr)}
-@media(min-width:860px){#tab-overview .grid,#tab-save .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}}
+#tab-overview .grid,#tab-save .grid,#tab-kid .grid{align-items:start;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){#tab-overview .grid,#tab-save .grid,#tab-kid .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}}
 .card{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);min-width:0}
 .month-summary{background:var(--card);border:1px solid var(--line);padding:22px}
 .month-summary .tiles{margin-top:20px}
@@ -389,6 +389,43 @@ a.btn{color:var(--blue);text-align:center;text-decoration:none}
 .pk i{flex:none;display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--line);border-radius:50%;color:transparent;font-size:13px;font-style:normal;font-weight:700}
 .pk[aria-pressed=true] i{border-color:var(--green);background:var(--green);color:#fff}
 
+/* Để dành cho con */
+#tab-kid{padding-top:10px}
+.c-sky .ic,.row.kid .no{background:var(--sky-t);color:var(--sky)}
+.row.kid .no svg{width:18px;height:18px}
+.row.kid .nt{color:var(--sky);font-weight:600}
+.row.kid .pill{display:flex;align-items:center;justify-content:center;gap:5px}
+.row.kid .pill svg{width:13px;height:13px}
+.kid-now{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 12px 12px 16px;border-radius:16px;background:var(--sky-t)}
+.kid-now .tx{flex:1;min-width:0;font-size:13.5px;color:var(--muted)}
+.kid-now .tx b{display:block;margin-top:1px;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.kid-now .btn{flex:none;padding:11px 18px;font-size:15px}
+.ky{border-top:1px solid var(--line);scroll-margin:12px 0 calc(var(--nav) + 12px)}
+.ky:first-child{border-top:0}
+.ky-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;width:100%;padding:15px 16px;text-align:left;font-size:16px}
+.ky-h .y{flex:1;display:flex;align-items:center;gap:6px;font-weight:600;white-space:nowrap}
+.ky-h .y svg{width:15px;height:15px;color:var(--muted)}
+.ky-h>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ky-h>svg{flex:none;width:20px;height:20px;color:var(--sky);transition:transform .2s}
+.ky-h[aria-expanded=true]>svg{transform:rotate(180deg)}
+/* 12 ô = 12 tháng, ô đậm là tháng có để dành */
+.ky-b{flex:0 0 100%;display:flex;align-items:center;gap:3px;font-size:13px;color:var(--muted)}
+.ky-b i{flex:1;height:8px;border-radius:3px;background:var(--gray-t)}
+.ky-b i.on{background:var(--sky)}
+.ky-b span{flex:none;margin-left:7px}
+/* Các tháng trong năm: cao vừa 5 dòng rưỡi, dòng bị cắt nửa cho biết còn cuộn được */
+.km{max-height:255px;margin:0 12px 14px;padding:0 12px;overflow-y:auto;border-radius:14px;background:var(--card2)}
+.km>*{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 0;border-top:1px solid var(--line);font-size:15px;text-align:left}
+.km>:first-child{border-top:0}
+.km .ck{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--line);border-radius:50%;font-size:12px;font-weight:700;color:var(--on-accent)}
+.km .has .ck{border-color:var(--sky);background:var(--sky)}
+.km .dn{flex:1;min-width:0;overflow-wrap:anywhere}
+.km small{display:block;font-size:12.5px;color:var(--muted)}
+.km b{flex:none;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.km :not(.has)>b{font-weight:500;color:var(--muted)}
+.km svg{flex:none;width:16px;height:16px;color:var(--muted);opacity:.6}
+.km button svg{color:var(--sky);opacity:1}
+
 /* sheet */
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
 .mask.show{opacity:1;pointer-events:auto}
@@ -498,6 +535,7 @@ button:disabled{opacity:.5;pointer-events:none}
   <section id="tab-overview"></section>
   <section id="tab-items" hidden></section>
   <section id="tab-save" hidden></section>
+  <section id="tab-kid" hidden></section>
   <section id="tab-types" hidden></section>
   <section id="tab-reqs" hidden></section>
 </main>
@@ -506,8 +544,8 @@ button:disabled{opacity:.5;pointer-events:none}
   <button data-tab="overview" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Tổng quan</button>
   <button data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>Khoản chi</button>
   <button data-tab="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13c0-3.4 3-6 7-6h2.6c.8-1.3 1.9-2 3.4-2.2V8c1.1.7 1.9 1.6 2.3 2.7H21v4.2h-1.8c-.5.8-1.2 1.5-2.2 2V20h-3v-1.6h-4V20H7v-2.7c-1.9-1-3-2.5-3-4.3Z"/><path d="M9.3 10.3c1.1-.4 2.4-.5 3.6-.2M16 11.8v.1"/></svg>Để dành<span class="nb dot" id="saveDot" hidden></span></button>
+  <button data-tab="kid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.7"/><path d="M12 5.3c-1.9-.1-2.6-2-1.1-2.7 1.2-.5 2.3.4 1.9 1.4M4.4 11.8c-1.7.1-1.7 2.9.1 2.9M19.6 11.8c1.7.1 1.7 2.9-.1 2.9M9.4 12v.1M14.6 12v.1M9.6 15.6c1.3 1.3 3.5 1.3 4.8 0"/></svg>Cho con</button>
   <button data-tab="reqs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M9 3.5h6v3H9z"/><path d="m9 13 2 2 4-4"/></svg>Đề xuất<span class="nb" id="reqBadge" hidden></span></button>
-  <button data-tab="types"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/></svg>Loại chi</button>
   <button class="fab" id="fab" aria-label="Thêm khoản"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </div></nav>
 
@@ -553,9 +591,10 @@ const S = {
   user: LS.get('ct_user', ''),
   pin: LS.get('ct_pin', ''),
   month: ym(now), year: String(now.getFullYear()),
-  tab: ['overview', 'items', 'save', 'reqs', 'types'].includes(LS.get('ct_tab', '')) ? LS.get('ct_tab', '') : 'overview',
+  tab: ['overview', 'items', 'save', 'kid', 'reqs', 'types'].includes(LS.get('ct_tab', '')) ? LS.get('ct_tab', '') : 'overview',
   items: [], months: [], monthNames: {}, income: [], lastIncome: [], types: [], requests: [],
   hist: [], advice: null, cfg: undefined, // cài đặt để dành: null = Apps Script đang chạy bản cũ, chưa có phần này
+  kid: undefined, // tiền để dành cho con, mọi tháng mọi năm: [{ m, amount, note }]; null = Apps Script bản cũ
   loading: false, busy: false,
 };
 const DEMO = !CONFIG.API_URL;
@@ -608,6 +647,8 @@ const ICON = {
   pig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13c0-3.4 3-6 7-6h2.6c.8-1.3 1.9-2 3.4-2.2V8c1.1.7 1.9 1.6 2.3 2.7H21v4.2h-1.8c-.5.8-1.2 1.5-2.2 2V20h-3v-1.6h-4V20H7v-2.7c-1.9-1-3-2.5-3-4.3Z"/><path d="M16 11.8v.1"/></svg>',
   bolt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   hist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4"/></svg>',
+  kid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.7"/><path d="M12 5.3c-1.9-.1-2.6-2-1.1-2.7 1.2-.5 2.3.4 1.9 1.4M4.4 11.8c-1.7.1-1.7 2.9.1 2.9M19.6 11.8c1.7.1 1.7 2.9-.1 2.9M9.4 12v.1M14.6 12v.1M9.6 15.6c1.3 1.3 3.5 1.3 4.8 0"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
   chev: '<svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m1.5 1.5 5.5 5.5-5.5 5.5"/></svg>',
@@ -648,7 +689,7 @@ function localApi(p) {
   const last = addMonth(ym(new Date()), 1);
   if (p.action !== 'list' && /^\d{4}-\d{2}$/.test(p.month) && p.month > last) throw new Error('Chỉ tạo được tới tháng ' + Number(last.slice(5)) + '/' + last.slice(0, 4));
   const bulk = items => {
-    if (db.items.some(r => r.month === p.month)) throw new Error('Tháng này đã có dữ liệu');
+    if (db.items.some(r => r.month === p.month && !isKid(r))) throw new Error('Tháng này đã có dữ liệu');
     items.forEach((it, i) => db.items.push({ id: Math.random().toString(36).slice(2, 10), month: p.month, order: i + 1, name: it.name, amount: Number(it.amount) || 0, status: 'none', note: it.note || '', due: it.due || '', details: (it.details || []).map(d => ({ ...d, paid: false })), updatedAt: ts(), updatedBy: p.user }));
   };
   const setInc = list => {
@@ -685,6 +726,8 @@ function localApi(p) {
     if (n) db.monthNames[p.month] = n; else delete db.monthNames[p.month];
   } else if (p.action === 'setTypes') {
     db.types = (p.types || []).map(x => ({ name: String(x.name || '').trim(), amount: Number(x.amount) || 0, due: Number(x.due) || '' })).filter(x => x.name);
+  } else if (p.action === 'setKid') {
+    db.items = db.items.filter(r => r.id !== 'kid-' + p.month).concat(p.amount ? { ...kidItem(p.month, p.amount, p.note), updatedAt: ts(), updatedBy: p.user } : []);
   } else if (p.action.startsWith('req')) {
     reqApi(db, p, ts);
   } else if (p.action === 'setCfg') {
@@ -710,6 +753,7 @@ function localApi(p) {
       m, inc: incOf(m).map(x => [x.name, x.amount]),
       items: db.items.filter(r => r.month === m && r.status !== 'skip').sort((a, b) => a.order - b.order).map(i => [i.name, amtOf(i), remainOf(i)]),
     })),
+    kid: db.items.filter(isKid).map(i => ({ m: i.month, amount: i.amount, note: i.note })).sort((a, b) => a.m < b.m ? -1 : 1),
   };
 }
 // Đề xuất chi trong chế độ demo — cùng luật với reqSave_/reqDelete_/reqReject_/reqApprove_/reqMove_ trong Code.gs
@@ -752,7 +796,7 @@ function reqApi(db, p, ts) {
     const r = find(p.id); open(r.month);
     if (r.by === p.user) fail('Không tự duyệt đề xuất của mình');
     if (r.status !== 'pending') fail('Đề xuất đã được xử lý');
-    const items = db.items.filter(i => i.month === r.month), tid = r.target.startsWith('i:') ? r.target.slice(2) : '';
+    const items = db.items.filter(i => i.month === r.month && !isKid(i)), tid = r.target.startsWith('i:') ? r.target.slice(2) : '';
     let it = (tid && items.find(i => i.id === tid)) || items.find(i => i.name === r.targetName);
     const d = { name: r.name, amount: r.amount, paid: false, note: r.note, due: r.due };
     if (it) Object.assign(it, { details: [...(it.details || []), d], updatedAt: ts(), updatedBy: p.user });
@@ -783,11 +827,12 @@ function setData(j, month = S.month) {
     && !Q.some(op => op.action === 'deleteBoard' && op.month === k))); // đang chờ xoá thì không hiện lại
   Object.assign(S, { months, monthNames: names, types: j.types || [] });
   if (!Q.some(op => op.action === 'setCfg')) S.cfg = j.cfg || null;
+  if (!Q.some(op => op.action === 'setKid')) S.kid = j.kid || null;
   const own = { items: j.items, income: j.income || [], lastIncome: j.lastIncome || [], requests: j.requests || [], hist: j.hist || [], advice: j.advice || null };
   if (month === S.month) Object.assign(S, own);
   if (!DEMO) {
     CACHE.m[month] = own;
-    Object.assign(CACHE, { months: S.months, monthNames: S.monthNames, types: S.types, cfg: S.cfg });
+    Object.assign(CACHE, { months: S.months, monthNames: S.monthNames, types: S.types, cfg: S.cfg, kid: S.kid });
     LS.set('ct_cache', CACHE);
   }
 }
@@ -797,12 +842,12 @@ const CACHE = DEMO ? { m: {} } : LS.get('ct_cache', { m: {} });
 function cacheSave() {
   if (DEMO) return;
   CACHE.m[S.month] = { items: S.items, income: S.income, lastIncome: S.lastIncome, requests: S.requests, hist: S.hist, advice: S.advice };
-  Object.assign(CACHE, { months: S.months, monthNames: S.monthNames, types: S.types, cfg: S.cfg });
+  Object.assign(CACHE, { months: S.months, monthNames: S.monthNames, types: S.types, cfg: S.cfg, kid: S.kid });
   LS.set('ct_cache', CACHE);
 }
 function cacheApply(month) {
   const c = CACHE.m[month];
-  Object.assign(S, { months: CACHE.months || S.months, monthNames: CACHE.monthNames || S.monthNames, types: CACHE.types || S.types, cfg: CACHE.cfg || S.cfg });
+  Object.assign(S, { months: CACHE.months || S.months, monthNames: CACHE.monthNames || S.monthNames, types: CACHE.types || S.types, cfg: CACHE.cfg || S.cfg, kid: CACHE.kid || S.kid });
   if (c) Object.assign(S, { items: c.items, income: c.income, lastIncome: c.lastIncome, requests: c.requests || [], hist: c.hist || [], advice: c.advice || null });
   else Object.assign(S, { items: [], income: [], lastIncome: [], requests: [], hist: [], advice: null });
   return !!c;
@@ -850,8 +895,8 @@ async function load(silent) {
 
 /* ---- Hàng đợi lưu: màn hình đổi ngay, lệnh lưu gửi lần lượt ở nền (giữ cả khi tắt app) ---- */
 let Q = LS.get('ct_queue', []), qPromise = null, qError = '', savedAt = 0;
-function enqueue(action, payload, msg, undo) {
-  Q.push({ action, payload, month: S.month });
+function enqueue(action, payload, msg, undo, month = S.month) {
+  Q.push({ action, payload, month });
   LS.set('ct_queue', Q);
   cacheSave();
   if (msg) toast(msg, false, undo);
@@ -939,6 +984,12 @@ function stOf(i) {
   return STATUS[i.status] || STATUS.none;
 }
 
+// Khoản "Để dành cho con": app tự thêm từ mục Cho con, không sửa / xoá / nhận đề xuất ở nơi khác
+const KID = 'Để dành cho con';
+const isKid = i => /^kid-/.test(i.id);
+const kidItem = (m, amount, note) => ({ id: 'kid-' + m, month: m, order: 999, name: KID, amount, status: 'paid', note: note || '', due: '', details: [] });
+const ownItems = () => S.items.filter(i => !isKid(i));
+
 function totals() {
   const t = { all: 0, paid: 0, none: 0, skip: 0, n: { all: 0, paid: 0, none: 0, skip: 0 } };
   S.items.forEach(i => {
@@ -964,7 +1015,9 @@ function centerOn(row) {
 function renderHeader() {
   $('#meAv').outerHTML = avatar(S.user).replace('class="av"', 'class="av" id="meAv"');
   $('#meName').textContent = S.user || 'Chọn';
-  $('#sub').textContent = S.loading ? 'Đang tải…' : isBoard(S.month) ? mLong(S.month) + ' · danh sách riêng' : mLong(S.month);
+  const kidTab = S.tab === 'kid'; // cộng dồn mọi năm, không theo tháng → cất thanh chọn tháng
+  $('#years').hidden = $('.bar').hidden = kidTab;
+  $('#sub').textContent = S.loading ? 'Đang tải…' : kidTab ? 'Cộng dồn qua các năm' : isBoard(S.month) ? mLong(S.month) + ' · danh sách riêng' : mLong(S.month);
   $('#demoNote').hidden = !DEMO;
   setSync();
 
@@ -983,7 +1036,7 @@ function renderHeader() {
     + '<button class="add" data-newboard>+ Danh sách</button>';
   // Đổi tháng / danh sách → đưa nút đang chọn vào giữa hàng; vẽ lại vì lý do khác thì để yên chỗ đang vuốt
   const at = S.month + set.size + boards.length;
-  if (at !== centered) { centered = at; ['#months', '#boards'].forEach(centerOn); }
+  if (!kidTab && at !== centered) { centered = at; ['#months', '#boards'].forEach(centerOn); }
   $('#nextM').disabled = !isBoard(S.month) && S.month >= addMonth(cur, 1); // chỉ mở tới tháng kế tiếp
   const lb = $('#lockbar'), past = isPast(S.month);
   lb.hidden = !past;
@@ -995,7 +1048,7 @@ function renderHeader() {
 function renderOverview() {
   const el = $('#tab-overview');
   const t = totals();
-  if (!S.items.length) { el.innerHTML = `<div class="grid">${monthCard(t)}${reqOverview()}</div>` + emptyState(); return; }
+  if (!ownItems().length) { el.innerHTML = `<div class="grid">${monthCard(t)}${reqOverview()}</div>` + emptyState(); return; }
   el.innerHTML = `<div class="grid">${monthCard(t)}${reqOverview()}${dueCard(t)}</div>`;
 }
 
@@ -1006,7 +1059,7 @@ function monthCard(t) {
   const seg = (v, c) => v && t.all ? `<i style="width:${v / t.all * 100}%;background:${c}"></i>` : '';
   return `<div class="card c-blue month-summary">
     <div class="ct"><span class="ic">${ICON.wallet}</span><h3>${esc(mTitle(S.month))}</h3>
-      ${t.n.all ? `<span class="badge ${t.none ? 's-none' : 's-paid'}">${t.none ? t.n.none + ' khoản chờ' : '✓ Xong tháng'}</span>` : ''}</div>
+      ${ownItems().length ? `<span class="badge ${t.none ? 's-none' : 's-paid'}">${t.none ? t.n.none + ' khoản chờ' : '✓ Xong tháng'}</span>` : ''}</div>
     ${has ? `<div class="lbl">${left >= 0 ? 'Dư sau dự kiến chi' : 'Chi vượt thu nhập'}</div>
       <div class="big ${left < 0 ? 'neg' : ''}">${left < 0 ? '−' : ''}${bigNum(Math.abs(left))}</div>
       <div class="tiles">
@@ -1102,7 +1155,13 @@ function toggleDts(id) {
   LS.set('ct_open', [...openDts]); render();
   document.querySelector(`[data-dtog="${id}"]`)?.focus({ preventScroll: true });
 }
+// Khoản khoá: ở đây chỉ xem, chạm để sang mục Cho con
+const kidRow = i => `<button class="row kid" data-goto="kid"><span class="no">${ICON.kid}</span>
+    <span class="tx"><span class="nm">${KID}</span><span class="amt">${vnd(i.amount)}</span>${i.note ? `<span class="nt" style="color:var(--muted);font-weight:400">${esc(i.note)}</span>` : ''}
+      <span class="nt">${S.month === ym(new Date()) ? 'Sửa' : 'Xem'} ở mục Cho con ›</span></span>
+    <span class="pill s-paid">${ICON.lock}Đã cất</span></button>`;
 function itemRow(i, k) {
+      if (isKid(i)) return kidRow(i);
       const part = i.status !== 'skip' && hasDetails(i), s = stOf(i), ds = i.details || [], total = amtOf(i);
       const base = Number(i.amount) || 0, inDt = dtSum(i), paid = dtPaid(i), pct = n => Math.round(n / total * 100) + '%';
       // Chú thích có chấm màu khớp từng đoạn của thanh: đã trả / chi tiết chưa trả / còn dư (phần xám) hoặc vượt
@@ -1129,11 +1188,11 @@ function itemRow(i, k) {
 
 // Nhóm theo trạng thái: Chưa trả (gồm Đang chi) trên đầu, rồi Đã trả, Hoãn; mỗi nhóm đánh số lại từ 1
 function itemList() {
-  const t = totals();
+  const t = totals(), items = [...ownItems(), ...S.items.filter(isKid)]; // khoản cho con đứng cuối nhóm Đã trả
   const groups = [
-      ['Chưa trả', S.items.filter(i => i.status !== 'skip' && stOf(i) !== STATUS.paid), remainOf],
-    ['Đã trả', S.items.filter(i => i.status !== 'skip' && stOf(i) === STATUS.paid), amtOf],
-    ['Hoãn', S.items.filter(i => i.status === 'skip'), amtOf],
+      ['Chưa trả', items.filter(i => i.status !== 'skip' && stOf(i) !== STATUS.paid), remainOf],
+    ['Đã trả', items.filter(i => i.status !== 'skip' && stOf(i) === STATUS.paid), amtOf],
+    ['Hoãn', items.filter(i => i.status === 'skip'), amtOf],
   ].filter(g => g[1].length);
   const body = groups.map(([name, list, f]) => `<div class="grp"><span>${name} <small>${list.length}</small></span><span>${vnd(list.reduce((s, i) => s + f(i), 0))}</span></div>${list.map(itemRow).join('')}`).join('');
   return `<div class="list">
@@ -1246,7 +1305,8 @@ function openIncome() {
 
 function renderItems() {
   const el = $('#tab-items');
-  if (!S.items.length) { el.innerHTML = emptyState(); return; }
+  const kid = S.items.find(isKid);
+  if (!ownItems().length) { el.innerHTML = emptyState() + (kid ? `<div class="list" style="margin-top:14px">${kidRow(kid)}</div>` : ''); return; }
   el.innerHTML = `<div class="sec" style="margin-top:8px"><h2>${esc(mTitle(S.month))}</h2></div>${itemSummary()}
     <div class="sec"><h2>Các khoản</h2><button class="btn sm ghost" data-goto="types">Loại chi</button></div>${itemList()}
     <div class="lbl" style="text-align:center;margin-top:10px">Chạm trạng thái để đổi; khoản có chi tiết sẽ mở từng mục</div>`;
@@ -1264,7 +1324,7 @@ const reqSum = list => list.reduce((s, r) => s + (Number(r.amount) || 0), 0);
 // Tên khoản đích; khoản theo loại chi chưa có trong tháng → duyệt sẽ tạo mới
 function reqTarget(r) {
   const id = r.target.startsWith('i:') ? r.target.slice(2) : '';
-  const it = (r.itemId && S.items.find(i => i.id === r.itemId)) || (id && S.items.find(i => i.id === id)) || S.items.find(i => i.name === r.targetName);
+  const items = ownItems(), it = (r.itemId && items.find(i => i.id === r.itemId)) || (id && items.find(i => i.id === id)) || items.find(i => i.name === r.targetName);
   return { it, name: it ? it.name : r.targetName, isNew: !it };
 }
 
@@ -1329,8 +1389,8 @@ function openReq(id, from) {
   if (!r) return;
   if (id && !reqLive(r)) return;
   // Khoản đích: khoản đang có trong tháng, hoặc loại chi chưa có (duyệt sẽ tạo khoản mới)
-  const types = typesList().filter(t => !S.items.some(i => i.name === t.name));
-  const opts = [...S.items.map(i => ({ v: 'i:' + i.id, name: i.name, due: i.due })), ...types.map(t => ({ v: 't:' + t.name, name: t.name, due: t.due }))];
+  const items = ownItems(), types = typesList().filter(t => !items.some(i => i.name === t.name));
+  const opts = [...items.map(i => ({ v: 'i:' + i.id, name: i.name, due: i.due })), ...types.map(t => ({ v: 't:' + t.name, name: t.name, due: t.due }))];
   const cur = opts.find(o => o.v === r.target) || (r.targetName && opts.find(o => o.name === r.targetName));
   const mon = isBoard(S.month) ? '' : S.month, inMon = d => Math.min(Number(d) || 0, daysIn(mon));
   const opt = o => `<option value="${esc(o.v)}" ${cur && cur.v === o.v ? 'selected' : ''}>${esc(o.name)}</option>`;
@@ -1341,7 +1401,7 @@ function openReq(id, from) {
     <div class="field"><label>Chi vào khoản</label>
       <select id="qTarget">
         <option value="" disabled ${cur ? '' : 'selected'}>— Chọn khoản —</option>
-        ${S.items.length ? `<optgroup label="Khoản trong ${esc(mLabel(S.month))}">${opts.filter(o => o.v.startsWith('i:')).map(opt).join('')}</optgroup>` : ''}
+        ${items.length ? `<optgroup label="Khoản trong ${esc(mLabel(S.month))}">${opts.filter(o => o.v.startsWith('i:')).map(opt).join('')}</optgroup>` : ''}
         ${types.length ? `<optgroup label="Loại chi (duyệt sẽ tạo khoản mới)">${opts.filter(o => o.v.startsWith('t:')).map(opt).join('')}</optgroup>` : ''}
       </select></div>
     <div class="field"><label>Hạn nộp <span style="font-weight:400">(không bắt buộc)</span></label>${dayBox(inMon(r.due), { id: 'qDue', mon })}</div>
@@ -1431,8 +1491,9 @@ const signed = n => (n < 0 ? '− ' : '') + vnd(Math.abs(n));
 function saving(m, inc, items) {
   const old = inc.filter(x => x[1] && isOpening(x[0])), put = items.filter(x => x[1] && isSave(x[0]));
   const thu = sum1(inc) - sum1(old), chi = sum1(items) - sum1(put), saved = thu - chi, goal = Math.ceil(thu * goalPct() / 100);
-  return { m, items, old, put, thu, chi, saved, goal, pct: thu ? Math.floor(saved * 100 / thu) : 0,
-    rank: !thu || !items.length ? '' : saved >= goal ? 'ok' : saved > 0 ? 'near' : 'no' };
+  const empty = items.every(x => x[0] === KID); // chưa nhập khoản chi nào (khoản cho con là app tự thêm)
+  return { m, items, empty, old, put, thu, chi, saved, goal, pct: thu ? Math.floor(saved * 100 / thu) : 0,
+    rank: !thu || empty ? '' : saved >= goal ? 'ok' : saved > 0 ? 'near' : 'no' };
 }
 const savingNow = () => saving(S.month, S.income.map(x => [x.name, Number(x.amount) || 0]), S.items.filter(i => i.status !== 'skip').map(i => [i.name, amtOf(i), remainOf(i)]));
 const savingHist = () => S.hist.map(h => saving(h.m, h.inc, h.items));
@@ -1461,9 +1522,10 @@ function renderSave() {
   }
   const cur = savingNow(), hist = savingHist();
   el.innerHTML = `<div class="grid">${saveCard(cur, hist[hist.length - 1])}${S.cfg ? aiCard(cur, hist) + histCard(cur, hist) + fundCard(cur, hist) : ''}
-    ${S.cfg === null ? `<div class="card"><div class="ct"><span class="ic s-skip">${ICON.bolt}</span><h3>Còn một bước: cập nhật Apps Script</h3></div>
-      <div class="lbl">Dán lại file Code.gs rồi Deploy bản mới (cách làm trong README). Xong bước này mới có các tháng gần đây, mục tiêu, quỹ dự phòng và góp ý của AI.</div></div>` : ''}</div>`;
+    ${S.cfg === null ? needGs('Xong bước này mới có các tháng gần đây, mục tiêu, quỹ dự phòng và góp ý của AI.') : ''}</div>`;
 }
+const needGs = why => `<div class="card"><div class="ct"><span class="ic s-skip">${ICON.bolt}</span><h3>Còn một bước: cập nhật Apps Script</h3></div>
+    <div class="lbl">Dán lại file Code.gs rồi Deploy bản mới (cách làm trong README). ${why}</div></div>`;
 
 // 1) Tháng này để dành được bao nhiêu, có đạt không, nên để dành bao nhiêu
 function saveCard(x, prev) {
@@ -1542,13 +1604,13 @@ function verdictLine(x, attr, name = '') {
 
 // Số liệu tháng đang xem để hỏi AI: chưa nhập thu nhập thì lấy tháng trước, chưa có khoản chi thì lấy trung bình các tháng đã xong
 function planOf(cur, hist) {
-  const x = cur.thu ? cur : saving(S.month, S.lastIncome.map(i => [i.name, i.amount]), cur.items), chi = x.items.length ? x.chi : perMonth(x, hist);
-  return { ...x, chi, saved: x.thu - chi, notes: [cur.thu ? '' : 'chưa nhập thu nhập, lấy theo tháng trước', x.items.length ? '' : 'chưa nhập khoản chi, lấy trung bình các tháng trước'].filter(Boolean) };
+  const x = cur.thu ? cur : saving(S.month, S.lastIncome.map(i => [i.name, i.amount]), cur.items), chi = x.empty ? perMonth(x, hist) : x.chi;
+  return { ...x, chi, saved: x.thu - chi, notes: [cur.thu ? '' : 'chưa nhập thu nhập, lấy theo tháng trước', !x.empty ? '' : 'chưa nhập khoản chi, lấy trung bình các tháng trước'].filter(Boolean) };
 }
 // Chỉ có tên khoản và số tiền: không ghi chú, không tên chi tiết, không mã PIN
 function aiPrompt() {
   const cur = savingNow(), hist = savingHist(), prev = hist[hist.length - 1], p = planOf(cur, hist), per = perMonth(cur, hist), f = S.cfg.fund, name = m => mLong(m).toLowerCase();
-  const cols = [...hist, cur].filter(x => x.items.length), names = [...new Set(cols.flatMap(x => x.items.map(i => i[0])))];
+  const cols = [...hist, cur].filter(x => !x.empty), names = [...new Set(cols.flatMap(x => x.items.map(i => i[0])))];
   const cell = (x, n) => { const a = x.items.filter(i => i[0] === n); return a.length ? cstr(sum1(a)) : '-'; };
   return `Bạn giúp một gia đình ở Việt Nam (hai vợ chồng) để dành tiền mỗi tháng.
 Họ đọc trên điện thoại và không rành tài chính.
@@ -1649,6 +1711,76 @@ function openFund() {
   $('#fundSave').onclick = () => { const fund = parseAmt(i.value); closeSheet(); setCfg({ fund }, 'Đã lưu quỹ dự phòng'); };
 }
 
+/* ============ để dành cho con ============
+ * Mỗi tháng một số tiền, cộng dồn qua mọi năm. Chỉ nhập / sửa được tháng hiện tại, qua tháng là khoá.
+ * Nhập xong, khoản KID tự hiện trong Khoản chi của tháng đó (đã trả, khoá); muốn đổi thì quay lại đây.
+ */
+const openYears = new Set([String(new Date().getFullYear())]);
+function renderKid() {
+  const el = $('#tab-kid');
+  if (!S.kid) { el.innerHTML = `<div class="grid">${S.kid === null ? needGs('Xong bước này là nhập được tiền để dành cho con.') : '<div class="card lbl">Đang tải…</div>'}</div>`; return; }
+  const cur = ym(new Date()), by = Object.fromEntries(S.kid.map(x => [x.m, x])), sum = l => l.reduce((n, x) => n + x.amount, 0);
+  const total = sum(S.kid), now = by[cur], first = S.kid.length && S.kid[0].m < cur ? S.kid[0].m : cur, years = [];
+  for (let y = Number(cur.slice(0, 4)); y >= Number(first.slice(0, 4)); y--) years.push(String(y));
+  const monthRow = m => {
+    const x = by[m], body = `<span class="ck">${x ? '✓' : ''}</span><span class="dn">${mShort(m)}${x?.note ? `<small>${esc(x.note)}</small>` : ''}</span><b>${x ? vnd(x.amount) : m === cur ? 'Chưa nhập' : 'Không có'}</b>`;
+    return m === cur ? `<button class="${x ? 'has' : ''}" data-kid>${body}${ICON.edit}</button>` : `<div class="${x ? 'has' : ''}">${body}${ICON.lock}</div>`;
+  };
+  // Mới nhất trên đầu. Chỉ kể từ tháng đầu tiên có để dành tới tháng này, tháng chưa tới thì chưa hiện
+  const yearBox = y => {
+    const all = Array.from({ length: 12 }, (_, i) => `${y}-${String(12 - i).padStart(2, '0')}`), ms = all.filter(m => m >= first && m <= cur), got = ms.filter(m => by[m]);
+    const miss = ms.filter(m => m < cur && !by[m]).length, open = openYears.has(y);
+    return `<div class="ky"><button class="ky-h" data-ky="${y}" aria-expanded="${open}">
+        <span class="y">Năm ${y}${y < cur.slice(0, 4) ? ICON.lock : ''}</span><b>${vnd(sum(got.map(m => by[m])))}</b>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+        <span class="ky-b">${all.reverse().map(m => `<i class="${by[m] ? 'on' : ''}"></i>`).join('')}<span>${got.length} tháng${miss ? ` · thiếu ${miss}` : ''}</span></span></button>
+      ${open ? `<div class="km" data-y="${y}">${ms.map(monthRow).join('')}</div>` : ''}</div>`;
+  };
+  const at = Object.fromEntries([...el.querySelectorAll('.km')].map(k => [k.dataset.y, k.scrollTop])); // vẽ lại thì giữ chỗ đang cuộn
+  el.innerHTML = `<div class="grid"><div class="card c-sky month-summary">
+      <div class="ct"><span class="ic">${ICON.kid}</span><h3>${KID}</h3></div>
+      <div class="lbl">Tổng đã để dành</div><div class="big" style="margin-bottom:6px">${bigNum(total)}</div>
+      <div class="lbl">${total ? `${vnd(total)} · từ ${mLong(S.kid[0].m).toLowerCase()}` : 'Mỗi tháng bỏ một ít, app cộng dồn qua từng năm.'}</div>
+      <div class="kid-now"><span class="tx">${mLong(cur)}<b>${now ? vnd(now.amount) : 'Chưa nhập'}</b></span><button class="btn sm" data-kid>${now ? 'Sửa' : 'Nhập tiền'}</button></div></div>
+    ${total ? `<div><div class="list">${years.map(yearBox).join('')}</div>
+      <div class="lbl" style="text-align:center;margin-top:10px">Chỉ sửa được tháng hiện tại, qua tháng là khoá</div></div>` : ''}</div>`;
+  el.querySelectorAll('.km').forEach(k => { k.scrollTop = at[k.dataset.y] || 0; });
+}
+function toggleYear(y) {
+  const open = !openYears.delete(y); if (open) openYears.add(y);
+  render();
+  const b = $(`[data-ky="${y}"]`); b.focus({ preventScroll: true });
+  if (open) b.parentElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // năm ở cuối màn hình: kéo lên cho thấy các tháng
+}
+function openKid() {
+  if (!S.kid) return toast(S.kid === null ? 'Cập nhật Apps Script trước rồi mới nhập được' : 'Đang tải, thử lại sau vài giây', true);
+  const m = ym(new Date()), x = S.kid.find(k => k.m === m), last = S.kid[S.kid.length - 1], start = (x || last)?.amount;
+  openSheet(`<h3>Cho con ${mLong(m).toLowerCase()}</h3>
+    <div class="field"><label>Số tiền (đ)</label><input id="kAmt" class="amt-in" inputmode="numeric" value="${start ? start.toLocaleString('vi-VN') : ''}" placeholder="${AMT_PH}">
+      <span class="hint">${!x && last ? `Điền sẵn theo ${mLong(last.m).toLowerCase()}, sửa nếu khác. ` : ''}Lưu xong tự hiện trong Khoản chi.</span></div>
+    <div class="field"><label>Ghi chú</label><input id="kNote" maxlength="200" value="${esc(x?.note || '')}" placeholder="Không bắt buộc, VD Tiền lì xì"></div>
+    <div class="acts">${x ? '<button class="btn danger" id="kDel">Xoá</button>' : '<button class="btn ghost" data-close>Huỷ</button>'}<button class="btn" id="kSave">Lưu</button></div>`);
+  const i = $('#kAmt'); i.oninput = () => fmtAmt(i);
+  if (!start) setTimeout(() => $('#kAmt')?.focus(), 250);
+  $('#kDel') && ($('#kDel').onclick = () => {
+    if (!confirm(`Xoá tiền để dành cho con ${mLong(m).toLowerCase()}?`)) return;
+    closeSheet(); setKid(m, 0, '', 'Đã xoá');
+  });
+  $('#kSave').onclick = () => {
+    const amount = parseAmt(i.value);
+    if (!amount) return toast('Nhập số tiền', true);
+    closeSheet(); setKid(m, amount, $('#kNote').value.trim(), 'Đã lưu, đã thêm vào Khoản chi');
+  };
+}
+// Số tiền 0 = xoá. Đổi luôn khoản khoá trong Khoản chi của tháng m trên máy, kể cả khi đang xem tháng khác
+function setKid(m, amount, note, msg) {
+  S.kid = S.kid.filter(x => x.m !== m).concat(amount ? { m, amount, note } : []).sort((a, b) => a.m < b.m ? -1 : 1);
+  const c = m === S.month ? S : CACHE.m[m];
+  if (c) c.items = c.items.filter(i => !isKid(i)).concat(amount ? kidItem(m, amount, note) : []);
+  render();
+  enqueue('setKid', { amount, note }, msg, null, m);
+}
+
 // Tháng / danh sách trống: sao chép từ danh sách riêng (không chép từ tháng trước), tạo từ mẫu hoặc thêm tay
 function emptyState() {
   const boards = Object.keys(S.monthNames).filter(m => isBoard(m) && m !== S.month);
@@ -1659,21 +1791,23 @@ function emptyState() {
       ${boards.map(m => `<button class="btn" data-copy="${m}">Sao chép từ ${esc(S.monthNames[m])}</button>`).join('')}
       <button class="btn ${boards.length ? 'ghost' : ''}" data-template>Tạo từ mẫu (${typesList().length} loại)</button>
       <button class="btn ghost" data-add>Thêm thủ công</button>
+      <button class="btn ghost" data-goto="types">Sửa loại chi</button>
     </div>${boards.length ? '' : '<div class="lbl" style="margin-top:12px">Tạo danh sách riêng (VD "Mặc định") để sao chép sang tháng mới</div>'}`}
   </div>`;
 }
 
 function render() {
   renderHeader();
-  ['overview', 'items', 'save', 'reqs', 'types'].forEach(t => { $('#tab-' + t).hidden = S.tab !== t; });
+  ['overview', 'items', 'save', 'kid', 'reqs', 'types'].forEach(t => { $('#tab-' + t).hidden = S.tab !== t; });
   const nReq = reqsToMe().length; $('#reqBadge').hidden = !nReq; $('#reqBadge').textContent = nReq;
   $('#saveDot').hidden = !saveNews();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
-  $('#fab').classList.toggle('dim', S.tab !== 'types' && (locked() || (S.tab === 'reqs' && isPast(S.month))));
-  $('#fab').setAttribute('aria-label', S.tab === 'reqs' ? 'Tạo đề xuất' : S.tab === 'types' ? 'Thêm loại chi' : 'Thêm khoản chi');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (S.tab === 'types' ? 'items' : S.tab))); // Loại chi mở từ Khoản chi
+  $('#fab').classList.toggle('dim', S.tab === 'kid' ? !S.kid : S.tab !== 'types' && (locked() || (S.tab === 'reqs' && isPast(S.month))));
+  $('#fab').setAttribute('aria-label', S.tab === 'reqs' ? 'Tạo đề xuất' : S.tab === 'types' ? 'Thêm loại chi' : S.tab === 'kid' ? 'Nhập tiền để dành cho con' : 'Thêm khoản chi');
   if (S.tab === 'overview') renderOverview();
   if (S.tab === 'items') renderItems();
   if (S.tab === 'save') renderSave();
+  if (S.tab === 'kid') renderKid();
   if (S.tab === 'types') renderTypes();
   if (S.tab === 'reqs') renderReqs();
 }
@@ -1800,7 +1934,7 @@ function renderTypes() {
       <button class="x" aria-label="Xoá dòng">×</button>
       <input class="amt" inputmode="numeric" value="${fmt(x.amount)}" placeholder="Số tiền" aria-label="Số tiền mặc định">
       ${dayBox(Number(x.due), { pre: 'Hạn ngày', ph: 'Hạn nộp' })}</div>`;
-  el.innerHTML = `<div class="sec" style="margin-top:8px"><h2>Loại khoản chi</h2></div>
+  el.innerHTML = `<div class="sec" style="margin-top:8px"><h2>Loại khoản chi</h2><button class="btn sm ghost" data-goto="items">‹ Khoản chi</button></div>
     <div class="card">
       <div class="lbl" style="margin-bottom:14px">Hiện trong ô chọn khi thêm khoản chi và dùng cho nút "Tạo từ mẫu". Chọn loại nào thì số tiền và hạn (ngày trong tháng) của loại đó được điền sẵn.</div>
       <div id="types">${typesList().map(row).join('')}</div>
@@ -2006,6 +2140,7 @@ document.addEventListener('click', e => {
   if (locked() && (d.edit || d.cycle || d.copy || 'add' in d || 'template' in d || 'income' in d || d.req || d.reqok || d.reqno || d.reqcopy || 'reqadd' in d))
     return toast('Tháng đã qua đang khoá · bấm "Mở khoá để sửa"', true);
   if (d.dtog) return toggleDts(d.dtog);
+  if (d.ky) return toggleYear(d.ky);
   if ('unlock' in d) { unlocked = S.month; return render(); }
   if ('relock' in d) { unlocked = ''; return render(); }
   if ('rename' in d) return openMonthName();
@@ -2043,8 +2178,9 @@ document.addEventListener('click', e => {
   else if ('copyprompt' in d) copyPrompt();
   else if ('prompt' in d) openPrompt();
   else if ('advice' in d) openAdvice();
+  else if ('kid' in d) openKid();
 });
-$('#fab').onclick = () => S.tab === 'types' ? $('#tpAdd').click() : locked() ? toast('Tháng đã qua đang khoá · bấm "Mở khoá để sửa"', true) : S.tab === 'reqs' ? openReq() : openEdit();
+$('#fab').onclick = () => S.tab === 'types' ? $('#tpAdd').click() : S.tab === 'kid' ? openKid() : locked() ? toast('Tháng đã qua đang khoá · bấm "Mở khoá để sửa"', true) : S.tab === 'reqs' ? openReq() : openEdit();
 $('#mask').onclick = dismissSheet;
 $('#meBtn').onclick = openWho;
 $('#prevM').onclick = () => switchMonth(isBoard(S.month) ? ym(new Date()) : addMonth(S.month, -1));

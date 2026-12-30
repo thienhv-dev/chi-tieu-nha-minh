@@ -1,6 +1,7 @@
 /**
  * Backend cho app "Chi tiêu nhà mình" — chạy trên Google Apps Script, lưu vào chính Google Sheet.
- * Tab "Items"  : các khoản chi theo tháng (cột details = JSON các dòng chi tiết [{name, amount, paid, note, due}])
+ * Tab "Items"  : các khoản chi theo tháng (cột details = JSON các dòng chi tiết [{name, amount, paid, note, due}]).
+ *                Dòng có id "kid-YYYY-MM" là tiền để dành cho con của tháng đó, nhập ở mục Cho con của app
  * Tab "Income" : các khoản thu theo tháng (tên, số tiền, ngày nhận — trống = tiền có sẵn)
  * Tab "Types"  : loại khoản chi (tên, số tiền, hạn mặc định) — dropdown khi thêm khoản + "Tạo từ mẫu"
  * Tab "Months" : tên các danh sách riêng (khoá "c-xxxx", không theo tháng — VD "Mặc định"); khoản chi/thu
@@ -74,8 +75,10 @@ function handle_(p) {
     try {
       const user = String(p.user || '?');
       switch (p.action) {
-        case 'save': save_(p.item, user); break;
-        case 'delete': del_(p.id); break;
+        // Tiền để dành cho con chỉ đổi qua setKid. Máy còn mở app bản cũ có thể gửi sửa / xoá khoản này: bỏ qua chứ không báo lỗi, kẻo nghẽn các thay đổi khác đang chờ lưu
+        case 'save': if (!isKid_(p.item.id)) save_(p.item, user); break;
+        case 'delete': if (!isKid_(p.id)) del_(p.id); break;
+        case 'setKid': setKid_(p.month, p.amount, p.note, user); break;
         case 'bulkCreate': bulk_(p.month, p.items || [], user); break;
         case 'copyMonth': copy_(p.from, p.month, user); break;
         case 'setIncome': setIncome_(p.month, p.income || [], user); break;
@@ -111,7 +114,7 @@ function bump_() {
   return v;
 }
 function cachedList_(month) {
-  const c = CacheService.getScriptCache(), ver = c.get('ver') || bump_(), key = 'list2:' + ver + ':' + month;
+  const c = CacheService.getScriptCache(), ver = c.get('ver') || bump_(), key = 'list3:' + ver + ':' + month;
   const hit = c.get(key);
   if (hit) return JSON.parse(hit);
   const data = list_(month), str = JSON.stringify(data);
@@ -214,6 +217,7 @@ function list_(month) {
     cfg: cfg_(),
     advice: advice_(month),
     hist: hist_(items, inc, month),
+    kid: kid_(items),
   };
 }
 
@@ -243,7 +247,7 @@ function del_(id) {
 
 function bulk_(month, items, user) {
   const s = sheet_('Items', ITEM_H);
-  if (rows_(s, ITEM_H).some(r => String(r.month) === month)) throw new Error('Tháng này đã có dữ liệu');
+  if (rows_(s, ITEM_H).some(r => String(r.month) === month && !isKid_(r.id))) throw new Error('Tháng này đã có dữ liệu');
   const now = new Date().toISOString();
   append_(s, items.map((it, i) => {
     const o = clean_({ id: Utilities.getUuid().slice(0, 8), month: month, order: i + 1, name: it.name,
@@ -378,6 +382,25 @@ function hist_(items, inc, month) {
   }));
 }
 
+/* ============ Để dành cho con ============
+ * Mỗi tháng một dòng trong tab Items (id "kid-YYYY-MM", trạng thái đã trả) nên Khoản chi, Tổng quan, Để dành tự tính luôn.
+ */
+const KID = 'Để dành cho con';
+function isKid_(id) { return /^kid-/.test(String(id)); }
+// Mọi tháng của mọi năm, cũ → mới
+function kid_(items) {
+  return items.filter(r => isKid_(r.id) && Number(r.amount) > 0)
+    .map(r => ({ m: String(r.month), amount: Number(r.amount), note: String(r.note || '') })).sort((a, b) => a.m < b.m ? -1 : 1);
+}
+// Số tiền 0 = xoá. App chỉ cho sửa tháng hiện tại; ở đây vẫn nhận tháng đã qua vì máy mất mạng cuối tháng có thể gửi lên trễ
+function setKid_(month, amount, note, user) {
+  month = String(month);
+  if (!/^\d{4}-\d{2}$/.test(month) || month > curMonth_()) throw new Error('Tiền để dành cho con chỉ nhập được cho tháng hiện tại');
+  const id = 'kid-' + month, n = Number(amount) || 0;
+  if (n > 0) save_({ id: id, month: month, name: KID, amount: n, status: 'paid', note: String(note || '').trim().slice(0, 200) }, user);
+  else del_(id);
+}
+
 /* ============ Đề xuất chi ============
  * status: pending (chờ duyệt, cả hai người sửa được, chỉ người tạo xoá được) · approved, rejected: khoá hẳn (bị từ chối thì tạo đề xuất mới)
  * Người tạo (by) không tự duyệt / từ chối đề xuất của mình.
@@ -459,7 +482,7 @@ function reqApprove_(id, user) {
   reqOpen_(r.month);
   if (r.by === user) throw new Error('Không tự duyệt đề xuất của mình');
   if (r.status !== 'pending') throw new Error('Đề xuất đã được xử lý');
-  const items = rows_(sheet_('Items', ITEM_H), ITEM_H).filter(i => String(i.month) === r.month);
+  const items = rows_(sheet_('Items', ITEM_H), ITEM_H).filter(i => String(i.month) === r.month && !isKid_(i.id));
   const tid = r.target.slice(0, 2) === 'i:' ? r.target.slice(2) : '';
   const it = (tid && items.find(i => String(i.id) === tid)) || items.find(i => String(i.name) === r.targetName);
   const d = { name: r.name, amount: r.amount, paid: false, note: r.note, due: r.due };
